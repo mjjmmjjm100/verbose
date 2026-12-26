@@ -28,14 +28,9 @@ window.DBMenu = {
 
   init() {
     const $ = id => document.getElementById(id);
-
-    if (!$("btnPlay")) {
-      window.DBReportError("找不到按钮 btnPlay，检查 index.html");
-      return;
-    }
-
     const mapList = $("mapList");
     mapList.innerHTML = "";
+
     DBMaps.list.forEach(m => {
       const card = document.createElement("div");
       card.className = "map-card" + (m.id === this.selectedMap ? " active" : "");
@@ -50,21 +45,13 @@ window.DBMenu = {
     });
     $("mapDesc").textContent = DBMaps.list[0].desc;
 
-    $("btnPlay").onclick = () => $("mapScreen").classList.remove("hidden");
-    $("backMapBtn").onclick = () => $("mapScreen").classList.add("hidden");
-
-    $("startMapBtn").onclick = () => {
+    $("singleBtn").onclick = () => {
       $("mapScreen").classList.add("hidden");
-      $("menuScreen").classList.add("hidden");
       $("hud").classList.remove("hidden");
       DBSandbox.start(this.selectedMap);
     };
 
-    $("btnCustom").onclick = () => DBShowModal("个性化", "后续做角色外观。");
-    $("btnWeapon").onclick = () => DBShowModal("武器", "1 空手 / 2 冲锋枪 / 3 手枪 / 4 人偶 / 5 工具枪");
-    $("btnWorkshop").onclick = () => DBShowModal("创意工坊", "未开放，需要多文件夹资源。");
-
-    $("btnMulti").onclick = () => {
+    $("multiBtn").onclick = () => {
       DBShowModal(
         "严重警告",
         "连接作者要搞额度的，这个月的额度给你，你弄完了就只能等下个月才能用联机了。<br><br>所以你要是给我额度搞完了，作者不会放过你，你听到了吗？",
@@ -76,16 +63,16 @@ window.DBMenu = {
           document.body.appendChild(a);
           setTimeout(() => {
             a.remove();
-            $("menuScreen").classList.add("hidden");
+            $("mapScreen").classList.add("hidden");
             $("multiScreen").classList.remove("hidden");
           }, 1000);
         }
       );
     };
 
-    $("backMultiBtn").onclick = () => {
+    $("backMapBtn2").onclick = () => {
       $("multiScreen").classList.add("hidden");
-      $("menuScreen").classList.remove("hidden");
+      $("mapScreen").classList.remove("hidden");
     };
 
     $("qqAuthBtn").onclick = () => {
