@@ -7,14 +7,6 @@ window.DBReportError = function (msg) {
   if (t) {
     t.textContent = "出错：" + msg;
     t.classList.remove("hidden");
-  } else {
-    setTimeout(() => {
-      const t2 = document.getElementById("toast");
-      if (t2) {
-        t2.textContent = "出错：" + msg;
-        t2.classList.remove("hidden");
-      }
-    }, 300);
   }
 };
 
@@ -44,7 +36,7 @@ function loadScript(list, cb, fail) {
 function boot() {
   try {
     if (!window.DBMenu || !window.DBChat || !window.DBSandbox) {
-      window.DBReportError("核心模块缺失，检查 js 文件是否齐全");
+      window.DBReportError("核心模块缺失，检查 js 文件");
       return;
     }
     DBMenu.init();
@@ -61,9 +53,7 @@ window.addEventListener("DOMContentLoaded", () => {
     loadScript([
       "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2",
       "https://unpkg.com/@supabase/supabase-js@2"
-    ], () => {
-      boot();
-    }, () => {
+    ], () => boot(), () => {
       window.DBReportError("Supabase 脚本加载失败，开 VPN 再试");
       boot();
     });
