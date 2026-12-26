@@ -499,4 +499,126 @@ bullets.push({mesh,dir:dir.clone().normalize(),speed:cls==='at'?22:(cls==='tank'
 function addOrUpdateTank(t){
 let obj=tanks.get(t.id);
 if(!obj){const mesh=createTankMesh(t.team);scene.add(mesh);obj={data:t,mesh,tx:t.x,tz:t.z,tyaw:t.yaw};tanks.set(t.id,obj);}
-else{obj.data=t;obj.tx
+else{obj.data=t;obj.tx=t.x;obj.tz=t.z;obj.tyaw=t.yaw;}
+obj.mesh.position.set(t.x,0,t.z);
+obj.mesh.rotation.y=t.yaw;
+}
+
+function destroyTank(id,byName,silent){
+const obj=tanks.get(id);if(!obj)return;
+scene.remove(obj.mesh);tanks.delete(id);
+if(!silent)addKillLog((byName||"某人")+" 炸毁了一辆坦克");
+}
+
+let sendTimer=0;
+
+function animate(){
+requestAnimationFrame(animate);
+const dt=Math.min(clock.getDelta(),.1);
+if(connected&&me.alive){
+if(reloading){reloadTimer-=dt;if(reloadTimer<=0){reloading=false;reloadTimer=0;ammo=getWeapon().mag;}}
+if(me.fireCooldown>0)me.fireCooldown-=dt;
+const speed=me.inTank?7:5.5;
+const fwd=new THREE.Vector3(-Math.sin(me.yaw),0,-Math.cos(me.yaw));
+const right=new THREE.Vector3(Math.cos(me.yaw),0,-Math.sin(me.yaw));
+me.x+=(fwd.x*joyY+right.x*joyX)*speed*dt;
+me.z+=(fwd.z*joyY+right.z*joyX)*speed*dt;
+me.x=Math.max(-55,Math.min(55,me.x));
+me.z=Math.max(-55,Math.min(55,me.z));
+if(me.inTank&&tanks.has(me.inTank)){
+const t=tanks.get(me.inTank);
+t.data.x=me.x;t.data.z=me.z;t.data.yaw=me.yaw;
+t.mesh.position.set(me.x,0,me.z);t.mesh.rotation.y=me.yaw;
+}
+if(me.inTank){camera.position.set(me.x,3.2,me.z);}else{camera.position.set(me.x,1.65,me.z);}
+camera.rotation.y=me.yaw;camera.rotation.x=me.pitch;
+sendTimer+=dt;
+if(sendTimer>=.05){
+sendTimer=0;
+const t=me.inTank?tanks.get(me.inTank):null;
+sendEvent(EV_STATE,{name:me.name,team:me.team,cls:me.cls,x:me.x,z:me.z,yaw:me.yaw,hp:me.hp,alive:me.alive,inTank:me.inTank,tank:t?t.data:null});
+}
+}
+
+if(gunGroup){
+gunGroup.visible=connected&&me.alive&&!me.inTank;
+let baseY=-.3,baseZ=-.52,rotX=0;
+if(reloading){
+const p=1-Math.max(0,reloadTimer)/Math.max(.01,reloadDuration);
+const wave=Math.sin(p*Math.PI);
+baseY-=wave*.22;rotX=wave*.8;
+}
+if(recoil>0){
+recoil=Math.max(0,recoil-dt*7);
+baseZ+=recoil*.1;rotX-=recoil*.25;
+}
+gunGroup.position.set(.34,baseY,baseZ);
+gunGroup.rotation.x=rotX;
+}
+
+remotePlayers.forEach(rp=>{
+rp.mesh.position.x+=(rp.tx-rp.mesh.position.x)*.2;
+rp.mesh.position.z+=(rp.tz-rp.mesh.position.z)*.2;
+rp.mesh.rotation.y=rp.tyaw;
+rp.mesh.visible=rp.data.alive!==false&&!rp.data.inTank;
+});
+
+tanks.forEach(t=>{
+if(t.data.driver!==myActorNr){
+t.mesh.position.x+=(t.tx-t.mesh.position.x)*.2;
+t.mesh.position.z+=(t.tz-t.mesh.position.z)*.2;
+t.mesh.rotation.y=t.tyaw;
+}
+});
+
+for(let i=bullets.length-1;i>=0;i--){
+const b=bullets[i];
+b.mesh.position.addScaledVector(b.dir,b.speed*dt);
+b.life-=dt;
+if(!b.remote){
+let hit=false;
+remotePlayers.forEach((rp,actorNr)=>{
+if(hit||rp.data.team===b.team||!rp.data.alive||rp.data.inTank)return;
+if(b.mesh.position.distanceTo(new THREE.Vector3(rp.tx,1.2,rp.tz))<1.2){
+hit=true;
+sendEvent(EV_HIT,{targetType:'player',targetId:actorNr,dmg:b.dmgPlayer,by:me.name});
+addKillLog("你击中了 "+rp.data.name);
+}
+});
+tanks.forEach(t=>{
+if(hit||t.data.team===b.team)return;
+if(b.mesh.position.distanceTo(new THREE.Vector3(t.tx,1.2,t.tz))<2.2){
+hit=true;
+sendEvent(EV_HIT,{targetType:'tank',targetId:t.data.id,dmg:b.dmgTank,by:me.name});
+if(t.data.driver===myActorNr){
+t.data.hp-=b.dmgTank;
+if(t.data.hp<=0){
+destroyTank(t.data.id,me.name,false);
+me.inTank=null;me.alive=false;me.hp=0;resetWeapon();updateTankButton();respawnBox.classList.remove('hidden');
+}
+}
+}
+});
+if(hit)b.life=0;
+}
+if(b.life<=0||b.mesh.position.y<0){scene.remove(b.mesh);bullets.splice(i,1);}
+}
+
+if(connected){
+const w=getWeapon();
+const tankHp=me.inTank&&tanks.has(me.inTank)?(' | 坦克HP:'+Math.max(0,Math.round(tanks.get(me.inTank).data.hp))):'';
+const ammoText=reloading?('换弹中 '+Math.max(0,reloadTimer).toFixed(1)+'s'):(ammo+'/'+w.mag);
+topinfo.innerHTML=`房间: ${roomCode}<br>${me.name} | ${me.team==='red'?'红队':'蓝队'} | ${clsName(me.cls)}<br>武器: ${w.name} | 弹药: ${ammoText}<br>HP: ${Math.max(0,Math.round(me.hp))}${tankHp}`;
+}
+
+renderer.render(scene,camera);
+}
+
+function init(){
+if(!window.THREE||!window.Photon){alert("依赖未加载成功");return;}
+initThree();
+animate();
+}
+</script>
+</body>
+</html>
