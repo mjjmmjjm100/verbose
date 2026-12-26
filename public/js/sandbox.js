@@ -1,12 +1,3 @@
-start(mapId) {
-  if (!window.THREE) {
-    window.DBReportError && DBReportError("Three.js 还没加载完，稍等或开 VPN");
-    return;
-  }
-  if (this.started) return;
-  this.started = true;
-  ...
-}
 window.DBSandbox = {
   started: false,
   scene: null,
@@ -15,7 +6,6 @@ window.DBSandbox = {
   clock: null,
   boxes: [],
   dolls: [],
-  keys: {},
   joyX: 0,
   joyY: 0,
   currentSlot: 0,
@@ -28,6 +18,10 @@ window.DBSandbox = {
   ],
 
   start(mapId) {
+    if (!window.THREE) {
+      window.DBReportError && DBReportError("Three.js 还没加载完，稍等或开 VPN");
+      return;
+    }
     if (this.started) return;
     this.started = true;
 
@@ -50,7 +44,7 @@ window.DBSandbox = {
     dir.position.set(25, 45, 15);
     this.scene.add(dir);
 
-    window.DBMaps.build(this.scene, mapId);
+    DBMaps.build(this.scene, mapId);
     this.renderSlots();
     this.bindInput();
     this.animate();
@@ -75,8 +69,7 @@ window.DBSandbox = {
       };
       el.appendChild(div);
     });
-    const s = this.slots[this.currentSlot];
-    document.getElementById("itemTip").textContent = s.name;
+    document.getElementById("itemTip").textContent = this.slots[this.currentSlot].name;
   },
 
   bindInput() {
@@ -146,5 +139,4 @@ window.DBSandbox = {
   useItem() {
     const s = this.slots[this.currentSlot];
     if (s.type === "doll") {
-      const d = DBPlayer.createDoll("blue", "人偶");
-      const dir = new THREE.Vector3(0, 0, -1).applyEu
+      const d = DBPlaye
