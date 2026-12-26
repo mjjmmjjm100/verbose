@@ -42,3 +42,5 @@ canvas{display:block}
 .chat-input-row{display:flex;gap:4px}
 #chatInput{flex:1;font-size:12px;padding:6px;border-radius:4px;border:1px solid #555;background:#111;color:#fff}
 #chatSendBtn{font-size:12px;padding:6px 8px;border:none;border-
+.row-btns{display:flex;gap:12px}
+.row-btns .primary-btn{flex:1}
