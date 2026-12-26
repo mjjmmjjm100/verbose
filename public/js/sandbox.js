@@ -1,3 +1,12 @@
+start(mapId) {
+  if (!window.THREE) {
+    window.DBReportError && DBReportError("Three.js 还没加载完，稍等或开 VPN");
+    return;
+  }
+  if (this.started) return;
+  this.started = true;
+  ...
+}
 window.DBSandbox = {
   started: false,
   scene: null,
