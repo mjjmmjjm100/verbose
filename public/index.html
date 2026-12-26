@@ -86,8 +86,38 @@ button:active{background:#1d4ed8}
 </div>
 
 <script>
-const WS_BASE="wss://router.metapage.io/";
+const SUPABASE_URL="https://yprfjmjutwcaniqohakv.supabase.co";
+const SUPABASE_KEY="sb_publishable_qkfwvT0-joiS1W00yFuRZA_hJXZzC01";
+
 const EV_STATE=1,EV_SHOOT=2,EV_HIT=3,EV_TANK=4,EV_DESTROY_TANK=5,EV_KILL=6;
+
+function loadScript(list,cb,failCb){
+  let i=0;
+  function next(){
+    if(i>=list.length){ if(failCb) failCb("脚本加载失败"); return; }
+    const url=list[i++];
+    const s=document.createElement('script');
+    s.src=url;
+    s.onload=()=>cb();
+    s.onerror=()=>next();
+    document.head.appendChild(s);
+  }
+  next();
+}
+
+loadScript([
+"https://cdn.jsdelivr.net/npm/three@0.150.1/build/three.min.js",
+"https://unpkg.com/three@0.150.1/build/three.min.js"
+],()=>{
+  if(!window.THREE){ document.getElementById('statusMsg').textContent="Three.js 加载失败"; return; }
+  loadScript([
+    "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2",
+    "https://unpkg.com/@supabase/supabase-js@2"
+  ],()=>{
+    if(!window.supabase){ document.getElementById('statusMsg').textContent="Supabase SDK 加载失败"; return; }
+    init();
+  },(msg)=>{ document.getElementById('statusMsg').textContent="Supabase SDK 加载失败："+msg; });
+},(msg)=>{ document.getElementById('statusMsg').textContent="Three.js 加载失败："+msg; });
 
 const WEAPON_LIST={
 infantry:[
@@ -99,7 +129,7 @@ tanker:[{name:'冲锋枪',mag:25,fireRate:.1,reloadTime:1.5,dmgPlayer:20,dmgTank
 };
 const TANK_WEAPON={name:'坦克炮',mag:4,fireRate:1.5,reloadTime:2.5,dmgPlayer:100,dmgTank:80,bulletCls:'tank'};
 
-let scene,camera,renderer,clock,ws=null,myId=Math.floor(Math.random()*1000000),roomCode="",connected=false;
+let scene,camera,renderer,clock,supa=null,channel=null,myId=Math.floor(Math.random()*1000000),roomCode="",connected=false;
 const me={name:"",team:"red",cls:"infantry",x:-15,y:0,z:0,yaw:0,pitch:0,hp:100,alive:true,inTank:null,fireCooldown:0};
 let weaponIndex=0,ammo=30,reloading=false,reloadTimer=0,reloadDuration=0,recoil=0,gunGroup=null;
 const remotePlayers=new Map(),tanks=new Map(),bullets=[];
@@ -144,36 +174,49 @@ function makeRoomCode(){const c='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';let s='';for(
 document.getElementById('createRoomBtn').onclick=()=>{
 roomCode=makeRoomCode();
 roomTip.textContent="房间码："+roomCode+"，正在连接...";
-connectWS(roomCode,true);
+connectSupabase(roomCode,true);
 };
 document.getElementById('joinRoomBtn').onclick=()=>{
 const code=document.getElementById('roomCodeInput').value.trim().toUpperCase();
 if(code.length<4){roomTip.textContent="输入5位房间码";return;}
 roomCode=code;roomTip.textContent="正在连接房间 "+code+"...";
-connectWS(roomCode,false);
+connectSupabase(roomCode,false);
 };
 
-function connectWS(code,isCreate){
-if(ws){try{ws.close();}catch(e){}}
-try{ws=new WebSocket(WS_BASE+encodeURIComponent(code));}catch(e){roomTip.textContent="连接失败："+e.message;return;}
-ws.onopen=()=>{
-connected=true;
-me.cls=lobbyClass;weaponIndex=0;
-me.team=isCreate?"red":"blue";
-me.x=me.team==="red"?-15:15;me.z=0;me.yaw=me.team==="red"?0:Math.PI;me.pitch=0;
-me.hp=100;me.alive=true;me.inTank=null;me.fireCooldown=0;
-resetWeapon();buildGun(me.cls,getWeapon().name);
-lobbyScreen.classList.add('hidden');hud.classList.remove('hidden');respawnBox.classList.add('hidden');
-updateTankButton();
-addKillLog("已进入房间 "+code+"，名字："+me.name+"，队伍："+(me.team==="red"?"红队":"蓝队"));
-};
-ws.onmessage=(ev)=>{
-let msg;try{msg=JSON.parse(ev.data);}catch(e){return;}
-if(msg.id===myId)return;
-handleRemoteEvent(msg.type,msg.data,msg.id);
-};
-ws.onclose=()=>{connected=false;roomTip.textContent="连接已断开";};
-ws.onerror=()=>{roomTip.textContent="WebSocket 连接失败，检查网络";};
+function connectSupabase(code,isCreate){
+if(channel){try{supa.removeChannel(channel);}catch(e){}channel=null;}
+try{
+supa=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+}catch(e){roomTip.textContent="Supabase 初始化失败："+e.message;return;}
+
+channel=supa.channel('fps-room-'+code,{
+  config:{ broadcast:{ self:false } }
+});
+
+channel.on('broadcast',{event:'msg'},(payload)=>{
+  const msg=payload.payload;
+  if(!msg||msg.id===myId)return;
+  handleRemoteEvent(msg.type,msg.data,msg.id);
+});
+
+channel.subscribe((status)=>{
+  if(status==='SUBSCRIBED'){
+    connected=true;
+    me.cls=lobbyClass;weaponIndex=0;
+    me.team=isCreate?"red":"blue";
+    me.x=me.team==="red"?-15:15;me.z=0;me.yaw=me.team==="red"?0:Math.PI;me.pitch=0;
+    me.hp=100;me.alive=true;me.inTank=null;me.fireCooldown=0;
+    resetWeapon();buildGun(me.cls,getWeapon().name);
+    lobbyScreen.classList.add('hidden');hud.classList.remove('hidden');respawnBox.classList.add('hidden');
+    updateTankButton();
+    addKillLog("已进入房间 "+code+"，名字："+me.name+"，队伍："+(me.team==="red"?"红队":"蓝队"));
+  }else if(status==='CHANNEL_ERROR'||status==='TIMED_OUT'){
+    roomTip.textContent="Supabase 连接失败："+status+"（开 VPN 再试）";
+  }else if(status==='CLOSED'){
+    connected=false;
+    roomTip.textContent="连接已关闭";
+  }
+});
 }
 
 function init(){
@@ -301,7 +344,7 @@ document.getElementById('classBtn').onclick=()=>{if(!connected||!me.alive)return
 document.getElementById('respawnBtn').onclick=()=>{me.cls=respawnClass;weaponIndex=0;me.alive=true;me.hp=100;me.inTank=null;me.x=me.team==='red'?-15:15;me.z=0;me.yaw=me.team==='red'?0:Math.PI;me.pitch=0;resetWeapon();buildGun(me.cls,getWeapon().name);respawnBox.classList.add('hidden');updateTankButton();};
 
 function clsName(c){return c==='infantry'?'步兵':(c==='at'?'反坦克兵':'坦克兵');}
-function sendMsg(type,data){if(!connected||!ws||ws.readyState!==1)return;try{ws.send(JSON.stringify({id:myId,type,data}));}catch(e){}}
+function sendMsg(type,data){if(!connected||!channel)return;try{channel.send({type:'broadcast',event:'msg',payload:{id:myId,type,data}});}catch(e){}}
 
 function handleRemoteEvent(code,data,actorId){
 if(code===EV_STATE){
@@ -348,7 +391,7 @@ t.mesh.position.set(me.x,0,me.z);t.mesh.rotation.y=me.yaw;
 if(me.inTank){camera.position.set(me.x,3.2,me.z);}else{camera.position.set(me.x,1.65,me.z);}
 camera.rotation.y=me.yaw;camera.rotation.x=me.pitch;
 sendTimer+=dt;
-if(sendTimer>=.05){
+if(sendTimer>=.1){
 sendTimer=0;
 const t=me.inTank?tanks.get(me.inTank):null;
 sendMsg(EV_STATE,{name:me.name,team:me.team,cls:me.cls,x:me.x,z:me.z,yaw:me.yaw,hp:me.hp,alive:me.alive,inTank:me.inTank,tank:t?t.data:null});
@@ -401,7 +444,6 @@ renderer.render(scene,camera);
 }
 
 function init(){
-if(!window.THREE){document.getElementById('statusMsg').textContent="Three.js 加载失败";return;}
 initThree();
 animate();
 }
