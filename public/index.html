@@ -3,450 +3,81 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>网页联机3D枪战</title>
-<style>
-*{margin:0;padding:0;box-sizing:border-box;user-select:none;-webkit-user-select:none}
-html,body{width:100%;height:100%;overflow:hidden;background:#111;font-family:sans-serif;touch-action:none}
-canvas{display:block}
-.screen{position:fixed;inset:0;background:rgba(10,15,20,.95);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;z-index:20;padding:20px}
-.hidden{display:none!important}
-input,button{font-size:16px;padding:11px 14px;border-radius:6px;border:1px solid #555;background:#222;color:#fff;width:240px;text-align:center}
-button{background:#2563eb;border:none;font-weight:bold}
-button:active{background:#1d4ed8}
-.row{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
-.row button,.row input{width:auto}
-.class-btn.active{background:#16a34a}
-#hud{position:fixed;inset:0;pointer-events:none;z-index:10;color:#fff;font-size:14px;text-shadow:0 1px 2px #000}
-#topinfo{position:absolute;top:10px;left:10px;background:rgba(0,0,0,.45);padding:6px 10px;border-radius:6px;line-height:1.5;max-width:70%}
-#killlog{position:absolute;top:10px;right:10px;max-width:42%;text-align:right;background:rgba(0,0,0,.35);padding:6px 8px;border-radius:6px;font-size:12px}
-#crosshair{position:absolute;left:50%;top:50%;width:18px;height:18px;transform:translate(-50%,-50%);pointer-events:none}
-#crosshair::before,#crosshair::after{content:'';position:absolute;background:#fff}
-#crosshair::before{left:8px;top:0;width:2px;height:18px}
-#crosshair::after{top:8px;left:0;height:2px;width:18px}
-#joystick{position:absolute;left:22px;bottom:26px;width:126px;height:126px;border-radius:50%;background:rgba(255,255,255,.12);border:2px solid rgba(255,255,255,.35);pointer-events:auto;touch-action:none}
-#stick{position:absolute;left:50%;top:50%;width:52px;height:52px;margin:-26px 0 0 -26px;border-radius:50%;background:rgba(255,255,255,.55);pointer-events:none}
-#actions{position:absolute;right:14px;bottom:22px;display:grid;grid-template-columns:repeat(2,auto);gap:8px;pointer-events:auto;align-items:end;justify-items:end}
-#actions button{width:auto;min-width:78px;padding:11px 10px;border-radius:10px;background:rgba(220,38,38,.88);font-size:14px}
-#reloadBtn{background:rgba(202,138,4,.92)}
-#weaponBtn{background:rgba(126,34,206,.9)}
-#tankBtn{background:rgba(37,99,235,.92)}
-#classBtn{background:rgba(22,163,74,.92)}
-#respawnBox{position:fixed;inset:0;background:rgba(0,0,0,.75);z-index:30;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;color:#fff}
-#statusMsg,#roomTip{color:#fca5a5;min-height:20px;font-size:14px;max-width:280px;text-align:center}
-</style>
+<title>DollBox 沙盒</title>
+<link rel="stylesheet" href="css/style.css">
 </head>
 <body>
 
-<div id="loginScreen" class="screen">
-<h2>网页联机3D枪战</h2>
-<input id="usernameInput" placeholder="输入用户名" maxlength="12">
-<input id="passwordInput" type="password" placeholder="输入密码" maxlength="16">
-<button id="loginBtn">登录 / 注册</button>
-<div id="statusMsg"></div>
+<div id="menuScreen" class="screen">
+  <div class="menu-left">
+    <h1 class="logo">DOLLBOX</h1>
+    <button class="menu-btn" id="btnPlay">▶ 开始游戏</button>
+    <button class="menu-btn" id="btnCustom">👕 个性化</button>
+    <button class="menu-btn" id="btnWeapon">🔫 武器</button>
+    <button class="menu-btn" id="btnMulti">☍ 联机</button>
+    <button class="menu-btn" id="btnWorkshop">⬇ 创意工坊</button>
+  </div>
+  <div class="menu-right">
+    <div class="menu-footer">DollBox 网页沙盒 · 单机模式<br>Three.js 分离结构版</div>
+  </div>
 </div>
 
-<div id="lobbyScreen" class="screen hidden">
-<h3>选择职业</h3>
-<div class="row" id="classRow">
-<button class="class-btn active" data-cls="infantry">步兵(步枪/狙击)</button>
-<button class="class-btn" data-cls="at">反坦克兵(RPG)</button>
-<button class="class-btn" data-cls="tanker">坦克兵(坦克)</button>
+<div id="mapScreen" class="screen hidden">
+  <h2>选择地图</h2>
+  <div id="mapList" class="map-list"></div>
+  <div id="mapDesc" class="map-desc"></div>
+  <button id="startMapBtn" class="primary-btn">开始游戏</button>
+  <button id="backMapBtn" class="ghost-btn">返回</button>
 </div>
-<h3>房间</h3>
-<div class="row"><button id="createRoomBtn">创建房间</button></div>
-<div class="row">
-<input id="roomCodeInput" placeholder="输入5位房间码" maxlength="5">
-<button id="joinRoomBtn">加入房间</button>
-</div>
-<div id="roomTip"></div>
+
+<div id="multiScreen" class="screen hidden">
+  <h2>联机大厅</h2>
+  <button class="menu-btn" id="createRoomBtn">创建房间</button>
+  <button class="menu-btn" id="joinRoomBtn">加入房间</button>
+  <button class="menu-btn" id="officialServerBtn">加入官方服务器</button>
+  <button class="menu-btn" id="guestBtn">访客模式</button>
+  <button class="menu-btn disabled-btn" id="qqAuthBtn">QQ邮箱注册/登录</button>
+  <button id="backMultiBtn" class="ghost-btn">返回主菜单</button>
+  <div id="multiTip" class="tip"></div>
 </div>
 
 <div id="hud" class="hidden">
-<div id="topinfo"></div>
-<div id="killlog"></div>
-<div id="crosshair"></div>
-<div id="joystick"><div id="stick"></div></div>
-<div id="actions">
-<button id="fireBtn">开火</button>
-<button id="reloadBtn">换弹</button>
-<button id="weaponBtn">换武器</button>
-<button id="classBtn">换职业</button>
-<button id="tankBtn" class="hidden">上坦克</button>
-</div>
-</div>
-
-<div id="respawnBox" class="hidden">
-<h2>你已阵亡</h2>
-<div class="row" id="respawnClassRow">
-<button class="class-btn active" data-cls="infantry">步兵</button>
-<button class="class-btn" data-cls="at">反坦克兵</button>
-<button class="class-btn" data-cls="tanker">坦克兵</button>
-</div>
-<button id="respawnBtn">选好职业复活</button>
+  <div id="topIcons">
+    <button class="round-btn" id="pauseBtn">Ⅱ</button>
+    <button class="round-btn" id="resetBtn">↻</button>
+    <button class="round-btn" id="spawnDollBtn">🧍</button>
+    <button class="round-btn" id="danceBtn">🕺</button>
+  </div>
+  <div id="itemTip">空手</div>
+  <div id="weaponList"></div>
+  <div id="crosshair"></div>
+  <div id="joystick"><div id="stick"></div></div>
+  <div id="rightButtons">
+    <button class="rbtn" id="jumpBtn">↑</button>
+    <button class="rbtn" id="crouchBtn">↓</button>
+    <button class="rbtn" id="interactBtn">🖐</button>
+    <button class="rbtn" id="fireBtn">🔫</button>
+  </div>
 </div>
 
-<script>
-const SUPABASE_URL="https://yprfjmjutwcaniqohakv.supabase.co";
-const SUPABASE_KEY="sb_publishable_qkfwvT0-joiS1W00yFuRZA_hJXZzC01";
+<div id="chatBox" class="hidden">
+  <div id="chatLog"></div>
+  <div class="chat-input-row">
+    <input id="chatInput" placeholder="输入消息，别乱刷耗额度" maxlength="80">
+    <button id="chatSendBtn">发送</button>
+  </div>
+</div>
 
-const EV_STATE=1,EV_SHOOT=2,EV_HIT=3,EV_TANK=4,EV_DESTROY_TANK=5,EV_KILL=6;
+<div id="toast" class="hidden"></div>
 
-function loadScript(list,cb,failCb){
-  let i=0;
-  function next(){
-    if(i>=list.length){ if(failCb) failCb("脚本加载失败"); return; }
-    const url=list[i++];
-    const s=document.createElement('script');
-    s.src=url;
-    s.onload=()=>cb();
-    s.onerror=()=>next();
-    document.head.appendChild(s);
-  }
-  next();
-}
-
-loadScript([
-"https://cdn.jsdelivr.net/npm/three@0.150.1/build/three.min.js",
-"https://unpkg.com/three@0.150.1/build/three.min.js"
-],()=>{
-  if(!window.THREE){ document.getElementById('statusMsg').textContent="Three.js 加载失败"; return; }
-  loadScript([
-    "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2",
-    "https://unpkg.com/@supabase/supabase-js@2"
-  ],()=>{
-    if(!window.supabase){ document.getElementById('statusMsg').textContent="Supabase SDK 加载失败"; return; }
-    init();
-  },(msg)=>{ document.getElementById('statusMsg').textContent="Supabase SDK 加载失败："+msg; });
-},(msg)=>{ document.getElementById('statusMsg').textContent="Three.js 加载失败："+msg; });
-
-const WEAPON_LIST={
-infantry:[
-{name:'步枪',mag:30,fireRate:.12,reloadTime:1.8,dmgPlayer:25,dmgTank:5,bulletCls:'bullet'},
-{name:'狙击枪',mag:5,fireRate:1.1,reloadTime:2.2,dmgPlayer:90,dmgTank:10,bulletCls:'bullet'}
-],
-at:[{name:'RPG',mag:2,fireRate:1,reloadTime:2.8,dmgPlayer:80,dmgTank:120,bulletCls:'at'}],
-tanker:[{name:'冲锋枪',mag:25,fireRate:.1,reloadTime:1.5,dmgPlayer:20,dmgTank:5,bulletCls:'bullet'}]
-};
-const TANK_WEAPON={name:'坦克炮',mag:4,fireRate:1.5,reloadTime:2.5,dmgPlayer:100,dmgTank:80,bulletCls:'tank'};
-
-let scene,camera,renderer,clock,supa=null,channel=null,myId=Math.floor(Math.random()*1000000),roomCode="",connected=false;
-const me={name:"",team:"red",cls:"infantry",x:-15,y:0,z:0,yaw:0,pitch:0,hp:100,alive:true,inTank:null,fireCooldown:0};
-let weaponIndex=0,ammo=30,reloading=false,reloadTimer=0,reloadDuration=0,recoil=0,gunGroup=null;
-const remotePlayers=new Map(),tanks=new Map(),bullets=[];
-let joyX=0,joyY=0,lookPointerId=null,lastLookX=0,lastLookY=0,joyPointerId=null,joyCenterX=0,joyCenterY=0;
-
-const loginScreen=document.getElementById('loginScreen');
-const lobbyScreen=document.getElementById('lobbyScreen');
-const hud=document.getElementById('hud');
-const respawnBox=document.getElementById('respawnBox');
-const statusMsg=document.getElementById('statusMsg');
-const roomTip=document.getElementById('roomTip');
-const topinfo=document.getElementById('topinfo');
-const killlog=document.getElementById('killlog');
-const joystick=document.getElementById('joystick');
-const stick=document.getElementById('stick');
-
-document.getElementById('loginBtn').onclick=()=>{
-const u=document.getElementById('usernameInput').value.trim();
-const p=document.getElementById('passwordInput').value.trim();
-if(u.length<2||p.length<3){statusMsg.textContent="用户名至少2位，密码至少3位";return;}
-try{localStorage.setItem('fpsAccount',JSON.stringify({username:u,password:p}));}catch(e){}
-me.name=u;
-loginScreen.classList.add('hidden');
-lobbyScreen.classList.remove('hidden');
-};
-(function(){try{const s=JSON.parse(localStorage.getItem('fpsAccount')||'null');if(s){document.getElementById('usernameInput').value=s.username;document.getElementById('passwordInput').value=s.password;}}catch(e){}})();
-
-let lobbyClass='infantry';
-document.querySelectorAll('#classRow .class-btn').forEach(btn=>btn.onclick=()=>{
-document.querySelectorAll('#classRow .class-btn').forEach(b=>b.classList.remove('active'));
-btn.classList.add('active');lobbyClass=btn.dataset.cls;
-});
-
-let respawnClass='infantry';
-document.querySelectorAll('#respawnClassRow .class-btn').forEach(btn=>btn.onclick=()=>{
-document.querySelectorAll('#respawnClassRow .class-btn').forEach(b=>b.classList.remove('active'));
-btn.classList.add('active');respawnClass=btn.dataset.cls;
-});
-
-function makeRoomCode(){const c='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';let s='';for(let i=0;i<5;i++)s+=c[Math.floor(Math.random()*c.length)];return s;}
-
-document.getElementById('createRoomBtn').onclick=()=>{
-roomCode=makeRoomCode();
-roomTip.textContent="房间码："+roomCode+"，正在连接...";
-connectSupabase(roomCode,true);
-};
-document.getElementById('joinRoomBtn').onclick=()=>{
-const code=document.getElementById('roomCodeInput').value.trim().toUpperCase();
-if(code.length<4){roomTip.textContent="输入5位房间码";return;}
-roomCode=code;roomTip.textContent="正在连接房间 "+code+"...";
-connectSupabase(roomCode,false);
-};
-
-function connectSupabase(code,isCreate){
-if(channel){try{supa.removeChannel(channel);}catch(e){}channel=null;}
-try{
-supa=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
-}catch(e){roomTip.textContent="Supabase 初始化失败："+e.message;return;}
-
-channel=supa.channel('fps-room-'+code,{
-  config:{ broadcast:{ self:false } }
-});
-
-channel.on('broadcast',{event:'msg'},(payload)=>{
-  const msg=payload.payload;
-  if(!msg||msg.id===myId)return;
-  handleRemoteEvent(msg.type,msg.data,msg.id);
-});
-
-channel.subscribe((status)=>{
-  if(status==='SUBSCRIBED'){
-    connected=true;
-    me.cls=lobbyClass;weaponIndex=0;
-    me.team=isCreate?"red":"blue";
-    me.x=me.team==="red"?-15:15;me.z=0;me.yaw=me.team==="red"?0:Math.PI;me.pitch=0;
-    me.hp=100;me.alive=true;me.inTank=null;me.fireCooldown=0;
-    resetWeapon();buildGun(me.cls,getWeapon().name);
-    lobbyScreen.classList.add('hidden');hud.classList.remove('hidden');respawnBox.classList.add('hidden');
-    updateTankButton();
-    addKillLog("已进入房间 "+code+"，名字："+me.name+"，队伍："+(me.team==="red"?"红队":"蓝队"));
-  }else if(status==='CHANNEL_ERROR'||status==='TIMED_OUT'){
-    roomTip.textContent="Supabase 连接失败："+status+"（开 VPN 再试）";
-  }else if(status==='CLOSED'){
-    connected=false;
-    roomTip.textContent="连接已关闭";
-  }
-});
-}
-
-function init(){
-initThree();animate();
-}
-
-function initThree(){
-scene=new THREE.Scene();scene.background=new THREE.Color(0x87a8c4);scene.fog=new THREE.Fog(0x87a8c4,40,110);
-camera=new THREE.PerspectiveCamera(75,window.innerWidth/window.innerHeight,.1,300);camera.rotation.order='YXZ';scene.add(camera);
-renderer=new THREE.WebGLRenderer({antialias:true});renderer.setSize(window.innerWidth,window.innerHeight);renderer.setPixelRatio(Math.min(window.devicePixelRatio,2));document.body.appendChild(renderer.domElement);
-clock=new THREE.Clock();
-scene.add(new THREE.HemisphereLight(0xffffff,0x444444,.9));
-const dir=new THREE.DirectionalLight(0xffffff,.7);dir.position.set(20,40,10);scene.add(dir);
-const ground=new THREE.Mesh(new THREE.PlaneGeometry(120,120),new THREE.MeshLambertMaterial({color:0x4b6043}));ground.rotation.x=-Math.PI/2;scene.add(ground);
-const redBase=new THREE.Mesh(new THREE.PlaneGeometry(8,8),new THREE.MeshBasicMaterial({color:0x991b1b}));redBase.rotation.x=-Math.PI/2;redBase.position.set(-15,.02,0);scene.add(redBase);
-const blueBase=new THREE.Mesh(new THREE.PlaneGeometry(8,8),new THREE.MeshBasicMaterial({color:0x1d4ed8}));blueBase.rotation.x=-Math.PI/2;blueBase.position.set(15,.02,0);scene.add(blueBase);
-const wallMat=new THREE.MeshLambertMaterial({color:0x6b7280});
-[[0,1,-10,8,2,1],[0,1,10,8,2,1],[-8,1,0,1,2,8],[8,1,0,1,2,8],[0,1,0,4,2,4]].forEach(([x,y,z,w,h,d])=>{const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),wallMat);m.position.set(x,y,z);scene.add(m);});
-window.addEventListener('resize',()=>{camera.aspect=window.innerWidth/window.innerHeight;camera.updateProjectionMatrix();renderer.setSize(window.innerWidth,window.innerHeight);});
-buildGun(lobbyClass,WEAPON_LIST[lobbyClass][0].name);gunGroup.visible=false;
-}
-
-function buildGun(cls,weaponName){
-if(gunGroup){camera.remove(gunGroup);gunGroup=null;}
-gunGroup=new THREE.Group();
-const dark=new THREE.MeshLambertMaterial({color:0x222222}),gray=new THREE.MeshLambertMaterial({color:0x4b5563}),olive=new THREE.MeshLambertMaterial({color:0x3f6212}),wood=new THREE.MeshLambertMaterial({color:0x7c4a1e});
-if(cls==='at'){
-const tube=new THREE.Mesh(new THREE.CylinderGeometry(.07,.07,.95,10),olive);tube.rotation.x=Math.PI/2;tube.position.set(0,.02,-.2);gunGroup.add(tube);
-const back=new THREE.Mesh(new THREE.CylinderGeometry(.09,.09,.25,10),dark);back.rotation.x=Math.PI/2;back.position.set(0,.02,.35);gunGroup.add(back);
-const sight=new THREE.Mesh(new THREE.BoxGeometry(.04,.12,.16),dark);sight.position.set(0,.14,-.05);gunGroup.add(sight);
-}else if(weaponName==='狙击枪'){
-const body=new THREE.Mesh(new THREE.BoxGeometry(.08,.12,.8),dark);body.position.set(0,0,-.25);gunGroup.add(body);
-const barrel=new THREE.Mesh(new THREE.CylinderGeometry(.022,.022,.85,8),dark);barrel.rotation.x=Math.PI/2;barrel.position.set(0,.02,-1);gunGroup.add(barrel);
-const scope=new THREE.Mesh(new THREE.CylinderGeometry(.04,.04,.32,8),gray);scope.rotation.x=Math.PI/2;scope.position.set(0,.14,-.25);gunGroup.add(scope);
-const stock=new THREE.Mesh(new THREE.BoxGeometry(.08,.14,.28),wood);stock.position.set(0,-.04,.25);gunGroup.add(stock);
-}else if(cls==='tanker'){
-const body=new THREE.Mesh(new THREE.BoxGeometry(.1,.14,.5),gray);body.position.set(0,0,-.15);gunGroup.add(body);
-const barrel=new THREE.Mesh(new THREE.CylinderGeometry(.025,.025,.4,8),dark);barrel.rotation.x=Math.PI/2;barrel.position.set(0,.02,-.55);gunGroup.add(barrel);
-const mag=new THREE.Mesh(new THREE.BoxGeometry(.07,.22,.1),dark);mag.position.set(0,-.16,-.12);gunGroup.add(mag);
-}else{
-const body=new THREE.Mesh(new THREE.BoxGeometry(.09,.13,.62),gray);body.position.set(0,0,-.2);gunGroup.add(body);
-const barrel=new THREE.Mesh(new THREE.CylinderGeometry(.025,.025,.55,8),dark);barrel.rotation.x=Math.PI/2;barrel.position.set(0,.02,-.75);gunGroup.add(barrel);
-const mag=new THREE.Mesh(new THREE.BoxGeometry(.07,.24,.12),dark);mag.position.set(0,-.18,-.18);mag.rotation.x=-.15;gunGroup.add(mag);
-const stock=new THREE.Mesh(new THREE.BoxGeometry(.08,.12,.22),gray);stock.position.set(0,-.02,.16);gunGroup.add(stock);
-}
-gunGroup.position.set(.34,-.3,-.52);gunGroup.rotation.y=-.05;camera.add(gunGroup);
-}
-
-function getWeapon(){if(me.inTank)return TANK_WEAPON;const list=WEAPON_LIST[me.cls]||WEAPON_LIST.infantry;if(weaponIndex>=list.length)weaponIndex=0;return list[weaponIndex];}
-function resetWeapon(){const w=getWeapon();ammo=w.mag;reloading=false;reloadTimer=0;reloadDuration=0;}
-function startReload(){if(!connected||!me.alive)return;const w=getWeapon();if(reloading||ammo>=w.mag)return;reloading=true;reloadTimer=w.reloadTime;reloadDuration=w.reloadTime;}
-
-function createPlayerMesh(team,cls,name){
-const group=new THREE.Group(),color=team==='red'?0xdc2626:0x2563eb,bodyMat=new THREE.MeshLambertMaterial({color}),skinMat=new THREE.MeshLambertMaterial({color:0xfcd5b6}),darkMat=new THREE.MeshLambertMaterial({color:0x222222});
-const legL=new THREE.Mesh(new THREE.BoxGeometry(.22,.7,.22),darkMat);legL.position.set(-.15,.35,0);group.add(legL);
-const legR=legL.clone();legR.position.x=.15;group.add(legR);
-const torso=new THREE.Mesh(new THREE.BoxGeometry(.55,.7,.3),bodyMat);torso.position.set(0,1.05,0);group.add(torso);
-const head=new THREE.Mesh(new THREE.BoxGeometry(.35,.35,.35),skinMat);head.position.set(0,1.6,0);group.add(head);
-const armL=new THREE.Mesh(new THREE.BoxGeometry(.18,.6,.18),bodyMat);armL.position.set(-.37,1.05,-.1);group.add(armL);
-const armR=armL.clone();armR.position.x=.37;group.add(armR);
-const gunMat=new THREE.MeshLambertMaterial({color:cls==='at'?0x4d7c0f:0x111827});
-const gun=new THREE.Mesh(new THREE.BoxGeometry(cls==='at'?.16:.1,.14,cls==='at'?1.2:.8),gunMat);gun.position.set(.25,1.15,-.5);group.add(gun);
-const canvas=document.createElement('canvas');canvas.width=256;canvas.height=64;const ctx=canvas.getContext('2d');
-ctx.fillStyle='rgba(0,0,0,.5)';ctx.fillRect(0,0,256,64);ctx.fillStyle='#fff';ctx.font='bold 28px sans-serif';ctx.textAlign='center';ctx.fillText(name||'玩家',128,42);
-const sprite=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(canvas)}));sprite.scale.set(2.2,.55,1);sprite.position.set(0,2.15,0);group.add(sprite);
-return group;
-}
-
-function createTankMesh(team){
-const group=new THREE.Group(),color=team==='red'?0xb91c1c:0x1d4ed8,mat=new THREE.MeshLambertMaterial({color}),dark=new THREE.MeshLambertMaterial({color:0x1f2937});
-const hull=new THREE.Mesh(new THREE.BoxGeometry(2.6,.9,3.6),mat);hull.position.y=.75;group.add(hull);
-const trackL=new THREE.Mesh(new THREE.BoxGeometry(.5,.6,3.8),dark);trackL.position.set(-1.3,.4,0);group.add(trackL);
-const trackR=trackL.clone();trackR.position.x=1.3;group.add(trackR);
-const turret=new THREE.Mesh(new THREE.BoxGeometry(1.6,.8,1.8),mat);turret.position.set(0,1.6,0);group.add(turret);
-const barrel=new THREE.Mesh(new THREE.CylinderGeometry(.12,.12,2.6,8),dark);barrel.rotation.x=Math.PI/2;barrel.position.set(0,1.6,-1.8);group.add(barrel);
-return group;
-}
-
-function addKillLog(text){const div=document.createElement('div');div.textContent=text;killlog.appendChild(div);while(killlog.children.length>5)killlog.removeChild(killlog.firstChild);}
-function updateTankButton(){const btn=document.getElementById('tankBtn');if(me.cls==='tanker'&&me.alive){btn.classList.remove('hidden');btn.textContent=me.inTank?"下坦克":"上坦克";}else btn.classList.add('hidden');}
-
-joystick.addEventListener('pointerdown',e=>{e.stopPropagation();joyPointerId=e.pointerId;const r=joystick.getBoundingClientRect();joyCenterX=r.left+r.width/2;joyCenterY=r.top+r.height/2;joystick.setPointerCapture(e.pointerId);});
-joystick.addEventListener('pointermove',e=>{if(e.pointerId!==joyPointerId)return;e.stopPropagation();let dx=e.clientX-joyCenterX,dy=e.clientY-joyCenterY;const maxR=46,len=Math.hypot(dx,dy);if(len>maxR){dx=dx/len*maxR;dy=dy/len*maxR;}stick.style.transform=`translate(${dx}px, ${dy}px)`;joyX=dx/maxR;joyY=-dy/maxR;});
-function endJoy(e){if(e.pointerId!==joyPointerId)return;joyPointerId=null;joyX=0;joyY=0;stick.style.transform='translate(0,0)';}
-joystick.addEventListener('pointerup',endJoy);joystick.addEventListener('pointercancel',endJoy);
-
-document.addEventListener('pointerdown',e=>{if(!connected)return;if(e.target.closest('#joystick')||e.target.closest('#actions')||e.target.closest('#respawnBox'))return;if(lookPointerId===null){lookPointerId=e.pointerId;lastLookX=e.clientX;lastLookY=e.clientY;}});
-document.addEventListener('pointermove',e=>{if(e.pointerId!==lookPointerId)return;const dx=e.clientX-lastLookX,dy=e.clientY-lastLookY;lastLookX=e.clientX;lastLookY=e.clientY;me.yaw-=dx*.004;me.pitch=Math.max(-1.2,Math.min(1.2,me.pitch-dy*.004));});
-function endLook(e){if(e.pointerId===lookPointerId)lookPointerId=null;}
-document.addEventListener('pointerup',endLook);document.addEventListener('pointercancel',endLook);
-
-document.getElementById('fireBtn').onclick=()=>fire();
-document.getElementById('reloadBtn').onclick=()=>startReload();
-document.getElementById('weaponBtn').onclick=()=>{if(!connected||!me.alive||me.inTank)return;const list=WEAPON_LIST[me.cls]||[];if(list.length<=1){addKillLog('这个职业只有一把武器');return;}weaponIndex=(weaponIndex+1)%list.length;resetWeapon();buildGun(me.cls,getWeapon().name);addKillLog('已换武器：'+getWeapon().name);};
-
-function fire(){
-if(!connected||!me.alive||me.fireCooldown>0||reloading)return;
-const w=getWeapon();if(ammo<=0){startReload();return;}
-ammo--;recoil=1;me.fireCooldown=w.fireRate;
-const dir=new THREE.Vector3(0,0,-1).applyEuler(camera.rotation);
-let origin;
-if(me.inTank){const t=tanks.get(me.inTank);origin=t?new THREE.Vector3(t.data.x,1.6,t.data.z):new THREE.Vector3(me.x,1.4,me.z);}else origin=new THREE.Vector3(me.x,1.4,me.z);
-spawnBulletVisual(origin,dir,w.bulletCls,w.dmgTank,w.dmgPlayer);
-sendMsg(EV_SHOOT,{x:origin.x,y:origin.y,z:origin.z,dx:dir.x,dy:dir.y,dz:dir.z,cls:w.bulletCls,owner:myId,name:me.name,team:me.team});
-if(ammo<=0)startReload();
-}
-
-function spawnBulletVisual(origin,dir,cls,dmgTank,dmgPlayer){
-const size=cls==='tank'?.25:(cls==='at'?.18:.06),color=cls==='tank'?0xfacc15:(cls==='at'?0xf97316:0xffffff);
-const mesh=new THREE.Mesh(new THREE.SphereGeometry(size,6,6),new THREE.MeshBasicMaterial({color}));mesh.position.copy(origin);scene.add(mesh);
-bullets.push({mesh,dir:dir.clone().normalize(),speed:cls==='at'?22:(cls==='tank'?32:45),life:2.2,cls,owner:myId,team:me.team,name:me.name,dmgTank,dmgPlayer});
-}
-
-function removeMyTank(silent){if(!me.inTank)return;const id=me.inTank;destroyTank(id,'',silent);if(!silent)sendMsg(EV_DESTROY_TANK,{id,by:'',silent:true});me.inTank=null;resetWeapon();updateTankButton();}
-
-document.getElementById('tankBtn').onclick=()=>{
-if(!connected||!me.alive||me.cls!=='tanker')return;
-if(me.inTank){removeMyTank(false);return;}
-const tankId=myId+"_"+Date.now();me.inTank=tankId;
-const tankObj={id:tankId,team:me.team,x:me.x,z:me.z,yaw:me.yaw,hp:350,driver:myId,driverName:me.name};
-addOrUpdateTank(tankObj);sendMsg(EV_TANK,tankObj);resetWeapon();updateTankButton();
-};
-
-document.getElementById('classBtn').onclick=()=>{if(!connected||!me.alive)return;if(me.inTank)removeMyTank(false);const order=['infantry','at','tanker'];me.cls=order[(order.indexOf(me.cls)+1)%order.length];weaponIndex=0;resetWeapon();buildGun(me.cls,getWeapon().name);updateTankButton();addKillLog('已切换职业：'+clsName(me.cls)+'（'+getWeapon().name+'）');};
-document.getElementById('respawnBtn').onclick=()=>{me.cls=respawnClass;weaponIndex=0;me.alive=true;me.hp=100;me.inTank=null;me.x=me.team==='red'?-15:15;me.z=0;me.yaw=me.team==='red'?0:Math.PI;me.pitch=0;resetWeapon();buildGun(me.cls,getWeapon().name);respawnBox.classList.add('hidden');updateTankButton();};
-
-function clsName(c){return c==='infantry'?'步兵':(c==='at'?'反坦克兵':'坦克兵');}
-function sendMsg(type,data){if(!connected||!channel)return;try{channel.send({type:'broadcast',event:'msg',payload:{id:myId,type,data}});}catch(e){}}
-
-function handleRemoteEvent(code,data,actorId){
-if(code===EV_STATE){
-let rp=remotePlayers.get(actorId);
-if(!rp){const mesh=createPlayerMesh(data.team,data.cls,data.name);scene.add(mesh);rp={data,mesh,tx:data.x,tz:data.z,tyaw:data.yaw};remotePlayers.set(actorId,rp);}
-rp.data=data;rp.tx=data.x;rp.tz=data.z;rp.tyaw=data.yaw;
-if(data.inTank&&data.tank)addOrUpdateTank(data.tank);
-return;
-}
-if(code===EV_SHOOT){const origin=new THREE.Vector3(data.x,data.y,data.z),dir=new THREE.Vector3(data.dx,data.dy,data.dz);spawnRemoteBullet(origin,dir,data);return;}
-if(code===EV_HIT){
-if(data.targetType==='player'&&data.targetId===myId){if(!me.alive)return;me.hp-=data.dmg;addKillLog(data.by+" 打中了你 -"+data.dmg);if(me.hp<=0){me.hp=0;me.alive=false;if(me.inTank)removeMyTank(true);updateTankButton();respawnBox.classList.remove('hidden');sendMsg(EV_KILL,{text:data.by+" 击杀了 "+me.name});}}
-else if(data.targetType==='tank'&&tanks.has(data.targetId)){const t=tanks.get(data.targetId);if(t.data.driver===myId){t.data.hp-=data.dmg;addKillLog(data.by+" 打中你的坦克 -"+data.dmg);if(t.data.hp<=0){destroyTank(t.data.id,data.by,false);if(me.inTank===t.data.id){me.inTank=null;me.alive=false;me.hp=0;resetWeapon();updateTankButton();respawnBox.classList.remove('hidden');}sendMsg(EV_DESTROY_TANK,{id:t.data.id,by:data.by});}}}
-return;
-}
-if(code===EV_TANK){addOrUpdateTank(data);return;}
-if(code===EV_DESTROY_TANK){destroyTank(data.id,data.by,data.silent);return;}
-if(code===EV_KILL){addKillLog(data.text);return;}
-}
-
-function spawnRemoteBullet(origin,dir,data){const cls=data.cls,size=cls==='tank'?.25:(cls==='at'?.18:.06),color=cls==='tank'?0xfacc15:(cls==='at'?0xf97316:0xffffff);const mesh=new THREE.Mesh(new THREE.SphereGeometry(size,6,6),new THREE.MeshBasicMaterial({color}));mesh.position.copy(origin);scene.add(mesh);bullets.push({mesh,dir:dir.clone().normalize(),speed:cls==='at'?22:(cls==='tank'?32:45),life:2.2,cls,owner:data.owner,team:data.team,name:data.name,remote:true});}
-function addOrUpdateTank(t){let obj=tanks.get(t.id);if(!obj){const mesh=createTankMesh(t.team);scene.add(mesh);obj={data:t,mesh,tx:t.x,tz:t.z,tyaw:t.yaw};tanks.set(t.id,obj);}else{obj.data=t;obj.tx=t.x;obj.tz=t.z;obj.tyaw=t.yaw;}obj.mesh.position.set(t.x,0,t.z);obj.mesh.rotation.y=t.yaw;}
-function destroyTank(id,byName,silent){const obj=tanks.get(id);if(!obj)return;scene.remove(obj.mesh);tanks.delete(id);if(!silent)addKillLog((byName||"某人")+" 炸毁了一辆坦克");}
-
-let sendTimer=0;
-function animate(){
-requestAnimationFrame(animate);
-const dt=Math.min(clock.getDelta(),.1);
-if(connected&&me.alive){
-if(reloading){reloadTimer-=dt;if(reloadTimer<=0){reloading=false;reloadTimer=0;ammo=getWeapon().mag;}}
-if(me.fireCooldown>0)me.fireCooldown-=dt;
-const speed=me.inTank?7:5.5;
-const fwd=new THREE.Vector3(-Math.sin(me.yaw),0,-Math.cos(me.yaw));
-const right=new THREE.Vector3(Math.cos(me.yaw),0,-Math.sin(me.yaw));
-me.x+=(fwd.x*joyY+right.x*joyX)*speed*dt;
-me.z+=(fwd.z*joyY+right.z*joyX)*speed*dt;
-me.x=Math.max(-55,Math.min(55,me.x));
-me.z=Math.max(-55,Math.min(55,me.z));
-if(me.inTank&&tanks.has(me.inTank)){
-const t=tanks.get(me.inTank);
-t.data.x=me.x;t.data.z=me.z;t.data.yaw=me.yaw;
-t.mesh.position.set(me.x,0,me.z);t.mesh.rotation.y=me.yaw;
-}
-if(me.inTank){camera.position.set(me.x,3.2,me.z);}else{camera.position.set(me.x,1.65,me.z);}
-camera.rotation.y=me.yaw;camera.rotation.x=me.pitch;
-sendTimer+=dt;
-if(sendTimer>=.1){
-sendTimer=0;
-const t=me.inTank?tanks.get(me.inTank):null;
-sendMsg(EV_STATE,{name:me.name,team:me.team,cls:me.cls,x:me.x,z:me.z,yaw:me.yaw,hp:me.hp,alive:me.alive,inTank:me.inTank,tank:t?t.data:null});
-}
-}
-
-if(gunGroup){
-gunGroup.visible=connected&&me.alive&&!me.inTank;
-let baseY=-.3,baseZ=-.52,rotX=0;
-if(reloading){const p=1-Math.max(0,reloadTimer)/Math.max(.01,reloadDuration);const wave=Math.sin(p*Math.PI);baseY-=wave*.22;rotX=wave*.8;}
-if(recoil>0){recoil=Math.max(0,recoil-dt*7);baseZ+=recoil*.1;rotX-=recoil*.25;}
-gunGroup.position.set(.34,baseY,baseZ);gunGroup.rotation.x=rotX;
-}
-
-remotePlayers.forEach(rp=>{rp.mesh.position.x+=(rp.tx-rp.mesh.position.x)*.2;rp.mesh.position.z+=(rp.tz-rp.mesh.position.z)*.2;rp.mesh.rotation.y=rp.tyaw;rp.mesh.visible=rp.data.alive!==false&&!rp.data.inTank;});
-tanks.forEach(t=>{if(t.data.driver!==myId){t.mesh.position.x+=(t.tx-t.mesh.position.x)*.2;t.mesh.position.z+=(t.tz-t.mesh.position.z)*.2;t.mesh.rotation.y=t.tyaw;}});
-
-for(let i=bullets.length-1;i>=0;i--){
-const b=bullets[i];
-b.mesh.position.addScaledVector(b.dir,b.speed*dt);
-b.life-=dt;
-if(!b.remote){
-let hit=false;
-remotePlayers.forEach((rp,actorId)=>{
-if(hit||rp.data.team===b.team||!rp.data.alive||rp.data.inTank)return;
-if(b.mesh.position.distanceTo(new THREE.Vector3(rp.tx,1.2,rp.tz))<1.2){
-hit=true;sendMsg(EV_HIT,{targetType:'player',targetId:actorId,dmg:b.dmgPlayer,by:me.name});addKillLog("你击中了 "+rp.data.name);
-}
-});
-tanks.forEach(t=>{
-if(hit||t.data.team===b.team)return;
-if(b.mesh.position.distanceTo(new THREE.Vector3(t.tx,1.2,t.tz))<2.2){
-hit=true;sendMsg(EV_HIT,{targetType:'tank',targetId:t.data.id,dmg:b.dmgTank,by:me.name});
-if(t.data.driver===myId){t.data.hp-=b.dmgTank;if(t.data.hp<=0){destroyTank(t.data.id,me.name,false);me.inTank=null;me.alive=false;me.hp=0;resetWeapon();updateTankButton();respawnBox.classList.remove('hidden');}}
-}
-});
-if(hit)b.life=0;
-}
-if(b.life<=0||b.mesh.position.y<0){scene.remove(b.mesh);bullets.splice(i,1);}
-}
-
-if(connected){
-const w=getWeapon();
-const tankHp=me.inTank&&tanks.has(me.inTank)?(' | 坦克HP:'+Math.max(0,Math.round(tanks.get(me.inTank).data.hp))):'';
-const ammoText=reloading?('换弹中 '+Math.max(0,reloadTimer).toFixed(1)+'s'):(ammo+'/'+w.mag);
-topinfo.innerHTML=`房间: ${roomCode}<br>${me.name} | ${me.team==='red'?'红队':'蓝队'} | ${clsName(me.cls)}<br>武器: ${w.name} | 弹药: ${ammoText}<br>HP: ${Math.max(0,Math.round(me.hp))}${tankHp}`;
-}
-
-renderer.render(scene,camera);
-}
-
-function init(){
-initThree();
-animate();
-}
-</script>
+<script src="js/config.js"></script>
+<script src="js/auth.js"></script>
+<script src="js/maps.js"></script>
+<script src="js/player.js"></script>
+<script src="js/sandbox.js"></script>
+<script src="js/realtime.js"></script>
+<script src="js/chat.js"></script>
+<script src="js/menu.js"></script>
+<script src="js/main.js"></script>
 </body>
 </html>
