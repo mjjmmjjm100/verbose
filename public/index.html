@@ -8,26 +8,14 @@
 </head>
 <body>
 
-<div id="menuScreen" class="screen">
-  <div class="menu-left">
-    <h1 class="logo">DOLLBOX</h1>
-    <button class="menu-btn" id="btnPlay">▶ 开始游戏</button>
-    <button class="menu-btn" id="btnCustom">👕 个性化</button>
-    <button class="menu-btn" id="btnWeapon">🔫 武器</button>
-    <button class="menu-btn" id="btnMulti">☍ 联机</button>
-    <button class="menu-btn" id="btnWorkshop">⬇ 创意工坊</button>
-  </div>
-  <div class="menu-right">
-    <div class="menu-footer">DollBox 网页沙盒 · 单机模式<br>Three.js 分离结构版</div>
-  </div>
-</div>
-
-<div id="mapScreen" class="screen hidden">
+<div id="mapScreen" class="screen">
   <h2>选择地图</h2>
   <div id="mapList" class="map-list"></div>
   <div id="mapDesc" class="map-desc"></div>
-  <button id="startMapBtn" class="primary-btn">开始游戏</button>
-  <button id="backMapBtn" class="ghost-btn">返回</button>
+  <div class="row-btns">
+    <button id="singleBtn" class="primary-btn">单机开始</button>
+    <button id="multiBtn" class="primary-btn">联机模式</button>
+  </div>
 </div>
 
 <div id="multiScreen" class="screen hidden">
@@ -37,7 +25,7 @@
   <button class="menu-btn" id="officialServerBtn">加入官方服务器</button>
   <button class="menu-btn" id="guestBtn">访客模式</button>
   <button class="menu-btn disabled-btn" id="qqAuthBtn">QQ邮箱注册/登录</button>
-  <button id="backMultiBtn" class="ghost-btn">返回主菜单</button>
+  <button id="backMapBtn2" class="ghost-btn">返回地图</button>
   <div id="multiTip" class="tip"></div>
 </div>
 
