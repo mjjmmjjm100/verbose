@@ -9,6 +9,9 @@ window.DBSandbox = {
   joyX: 0,
   joyY: 0,
   currentSlot: 0,
+  onlineMode: false,
+  idleTimer: 0,
+  idleWarned: false,
   slots: [
     { key: 1, name: "空手", ammo: "—", type: "hand" },
     { key: 2, name: "冲锋枪", ammo: "40/40", type: "smg" },
@@ -17,11 +20,15 @@ window.DBSandbox = {
     { key: 5, name: "工具枪", ammo: "木箱", type: "tool" }
   ],
 
-  start(mapId) {
+  start(mapId, online = false) {
     if (!window.THREE) {
       window.DBReportError && DBReportError("Three.js 还没加载完，稍等或开 VPN");
       return;
     }
+    this.onlineMode = online;
+    this.idleTimer = 0;
+    this.idleWarned = false;
+
     if (this.started) return;
     this.started = true;
 
@@ -131,12 +138,4 @@ window.DBSandbox = {
     document.getElementById("spawnDollBtn").onclick = () => {
       const d = DBPlayer.createDoll("red", "人偶");
       d.position.set(DBPlayer.pos.x + 2, 0, DBPlayer.pos.z - 3);
-      this.scene.add(d);
-      this.dolls.push(d);
-    };
-  },
-
-  useItem() {
-    const s = this.slots[this.currentSlot];
-    if (s.type === "doll") {
-      const d = DBPlaye
+      this.scene
