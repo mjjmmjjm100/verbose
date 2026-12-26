@@ -6,7 +6,7 @@ window.DBRealtime = {
 
   init() {
     if (!window.supabase) {
-      window.DBToast && DBToast("Supabase 脚本未加载，可能被网络挡了");
+      window.DBToast && DBToast("Supabase 脚本未加载，开 VPN 再试");
       return false;
     }
     this.client = window.supabase.createClient(DB_CONFIG.SUPABASE_URL, DB_CONFIG.SUPABASE_KEY);
@@ -49,13 +49,5 @@ window.DBRealtime = {
         payload: { id: this.myId, type, data }
       });
     } catch (e) {}
-  },
-
-  close() {
-    if (this.channel && this.client) {
-      try { this.client.removeChannel(this.channel); } catch (e) {}
-    }
-    this.channel = null;
-    this.connected = false;
   }
 };
