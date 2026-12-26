@@ -4,60 +4,499 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>网页联机3D枪战</title>
-<link rel="stylesheet" href="style.css">
+<style>
+*{margin:0;padding:0;box-sizing:border-box;user-select:none;-webkit-user-select:none}
+html,body{width:100%;height:100%;overflow:hidden;background:#111;font-family:sans-serif;touch-action:none}
+canvas{display:block}
+.screen{position:fixed;inset:0;background:rgba(10,15,20,.95);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;z-index:20;padding:20px}
+.hidden{display:none!important}
+input,button{font-size:16px;padding:11px 14px;border-radius:6px;border:1px solid #555;background:#222;color:#fff;width:240px;text-align:center}
+button{background:#2563eb;border:none;font-weight:bold}
+button:active{background:#1d4ed8}
+.row{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+.row button,.row input{width:auto}
+.class-btn.active{background:#16a34a}
+#hud{position:fixed;inset:0;pointer-events:none;z-index:10;color:#fff;font-size:14px;text-shadow:0 1px 2px #000}
+#topinfo{position:absolute;top:10px;left:10px;background:rgba(0,0,0,.45);padding:6px 10px;border-radius:6px;line-height:1.5;max-width:70%}
+#killlog{position:absolute;top:10px;right:10px;max-width:42%;text-align:right;background:rgba(0,0,0,.35);padding:6px 8px;border-radius:6px;font-size:12px}
+#crosshair{position:absolute;left:50%;top:50%;width:18px;height:18px;transform:translate(-50%,-50%);pointer-events:none}
+#crosshair::before,#crosshair::after{content:'';position:absolute;background:#fff}
+#crosshair::before{left:8px;top:0;width:2px;height:18px}
+#crosshair::after{top:8px;left:0;height:2px;width:18px}
+#joystick{position:absolute;left:22px;bottom:26px;width:126px;height:126px;border-radius:50%;background:rgba(255,255,255,.12);border:2px solid rgba(255,255,255,.35);pointer-events:auto;touch-action:none}
+#stick{position:absolute;left:50%;top:50%;width:52px;height:52px;margin:-26px 0 0 -26px;border-radius:50%;background:rgba(255,255,255,.55);pointer-events:none}
+#actions{position:absolute;right:14px;bottom:22px;display:grid;grid-template-columns:repeat(2,auto);gap:8px;pointer-events:auto;align-items:end;justify-items:end}
+#actions button{width:auto;min-width:78px;padding:11px 10px;border-radius:10px;background:rgba(220,38,38,.88);font-size:14px}
+#reloadBtn{background:rgba(202,138,4,.92)}
+#weaponBtn{background:rgba(126,34,206,.9)}
+#tankBtn{background:rgba(37,99,235,.92)}
+#classBtn{background:rgba(22,163,74,.92)}
+#respawnBox{position:fixed;inset:0;background:rgba(0,0,0,.75);z-index:30;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;color:#fff}
+#statusMsg,#roomTip{color:#fca5a5;min-height:20px;font-size:14px}
+</style>
 </head>
 <body>
 
 <div id="loginScreen" class="screen">
-  <h2>网页联机3D枪战</h2>
-  <input id="usernameInput" placeholder="输入用户名" maxlength="12">
-  <input id="passwordInput" type="password" placeholder="输入密码" maxlength="16">
-  <button id="loginBtn">登录 / 注册</button>
-  <div id="statusMsg"></div>
+<h2>网页联机3D枪战</h2>
+<input id="usernameInput" placeholder="输入用户名" maxlength="12">
+<input id="passwordInput" type="password" placeholder="输入密码" maxlength="16">
+<button id="loginBtn">登录 / 注册</button>
+<div id="statusMsg"></div>
 </div>
 
 <div id="lobbyScreen" class="screen hidden">
-  <h3>选择职业</h3>
-  <div class="row" id="classRow">
-    <button class="class-btn active" data-cls="infantry">步兵(步枪/狙击)</button>
-    <button class="class-btn" data-cls="at">反坦克兵(RPG)</button>
-    <button class="class-btn" data-cls="tanker">坦克兵(坦克)</button>
-  </div>
-  <h3>房间</h3>
-  <div class="row">
-    <button id="createRoomBtn">创建房间</button>
-  </div>
-  <div class="row">
-    <input id="roomCodeInput" placeholder="输入5位房间码" maxlength="5">
-    <button id="joinRoomBtn">加入房间</button>
-  </div>
-  <div id="roomTip"></div>
+<h3>选择职业</h3>
+<div class="row" id="classRow">
+<button class="class-btn active" data-cls="infantry">步兵(步枪/狙击)</button>
+<button class="class-btn" data-cls="at">反坦克兵(RPG)</button>
+<button class="class-btn" data-cls="tanker">坦克兵(坦克)</button>
+</div>
+<h3>房间</h3>
+<div class="row"><button id="createRoomBtn">创建房间</button></div>
+<div class="row">
+<input id="roomCodeInput" placeholder="输入5位房间码" maxlength="5">
+<button id="joinRoomBtn">加入房间</button>
+</div>
+<div id="roomTip"></div>
 </div>
 
 <div id="hud" class="hidden">
-  <div id="topinfo"></div>
-  <div id="killlog"></div>
-  <div id="crosshair"></div>
-  <div id="joystick"><div id="stick"></div></div>
-  <div id="actions">
-    <button id="fireBtn">开火</button>
-    <button id="reloadBtn">换弹</button>
-    <button id="weaponBtn">换武器</button>
-    <button id="classBtn">换职业</button>
-    <button id="tankBtn" class="hidden">上坦克</button>
-  </div>
+<div id="topinfo"></div>
+<div id="killlog"></div>
+<div id="crosshair"></div>
+<div id="joystick"><div id="stick"></div></div>
+<div id="actions">
+<button id="fireBtn">开火</button>
+<button id="reloadBtn">换弹</button>
+<button id="weaponBtn">换武器</button>
+<button id="classBtn">换职业</button>
+<button id="tankBtn" class="hidden">上坦克</button>
+</div>
 </div>
 
 <div id="respawnBox" class="hidden">
-  <h2>你已阵亡</h2>
-  <div class="row" id="respawnClassRow">
-    <button class="class-btn active" data-cls="infantry">步兵</button>
-    <button class="class-btn" data-cls="at">反坦克兵</button>
-    <button class="class-btn" data-cls="tanker">坦克兵</button>
-  </div>
-  <button id="respawnBtn">选好职业复活</button>
+<h2>你已阵亡</h2>
+<div class="row" id="respawnClassRow">
+<button class="class-btn active" data-cls="infantry">步兵</button>
+<button class="class-btn" data-cls="at">反坦克兵</button>
+<button class="class-btn" data-cls="tanker">坦克兵</button>
+</div>
+<button id="respawnBtn">选好职业复活</button>
 </div>
 
-<script src="game.js"></script>
-</body>
-</html>
+<script>
+const APP_ID="9a0e8094-c6ad-4eb9-adba-9dcb7d8857ba";
+const EV_STATE=1,EV_SHOOT=2,EV_HIT=3,EV_TANK=4,EV_DESTROY_TANK=5,EV_KILL=6;
+
+function loadScript(list,cb){let i=0;function next(){if(i>=list.length){alert("依赖加载失败，请检查网络");return;}const s=document.createElement('script');s.src=list[i++];s.onload=cb;s.onerror=next;document.head.appendChild(s);}next();}
+
+loadScript([
+"https://cdn.jsdelivr.net/npm/three@0.150.1/build/three.min.js",
+"https://unpkg.com/three@0.150.1/build/three.min.js"
+],()=>{
+loadScript([
+"https://cdn.jsdelivr.net/gh/PhotonEngine/Photon-Javascript-Sdk@master/Photon-Javascript_SDK.min.js",
+"https://fastly.jsdelivr.net/gh/PhotonEngine/Photon-Javascript-Sdk@master/Photon-Javascript_SDK.min.js",
+"https://unpkg.com/photon-websocket@4.1.5/Photon-Javascript_SDK.min.js"
+],init);
+});
+
+const WEAPON_LIST={
+infantry:[
+{name:'步枪',mag:30,fireRate:.12,reloadTime:1.8,dmgPlayer:25,dmgTank:5,bulletCls:'bullet'},
+{name:'狙击枪',mag:5,fireRate:1.1,reloadTime:2.2,dmgPlayer:90,dmgTank:10,bulletCls:'bullet'}
+],
+at:[{name:'RPG',mag:2,fireRate:1,reloadTime:2.8,dmgPlayer:80,dmgTank:120,bulletCls:'at'}],
+tanker:[{name:'冲锋枪',mag:25,fireRate:.1,reloadTime:1.5,dmgPlayer:20,dmgTank:5,bulletCls:'bullet'}]
+};
+const TANK_WEAPON={name:'坦克炮',mag:4,fireRate:1.5,reloadTime:2.5,dmgPlayer:100,dmgTank:80,bulletCls:'tank'};
+
+let scene,camera,renderer,clock,photonClient=null,myActorNr=0,roomCode="",connected=false;
+const me={name:"",team:"red",cls:"infantry",x:-15,y:0,z:0,yaw:0,pitch:0,hp:100,alive:true,inTank:null,fireCooldown:0};
+let weaponIndex=0,ammo=30,reloading=false,reloadTimer=0,reloadDuration=0,recoil=0,gunGroup=null;
+const remotePlayers=new Map(),tanks=new Map(),bullets=[];
+let joyX=0,joyY=0,lookPointerId=null,lastLookX=0,lastLookY=0,joyPointerId=null,joyCenterX=0,joyCenterY=0;
+
+const loginScreen=document.getElementById('loginScreen');
+const lobbyScreen=document.getElementById('lobbyScreen');
+const hud=document.getElementById('hud');
+const respawnBox=document.getElementById('respawnBox');
+const statusMsg=document.getElementById('statusMsg');
+const roomTip=document.getElementById('roomTip');
+const topinfo=document.getElementById('topinfo');
+const killlog=document.getElementById('killlog');
+const joystick=document.getElementById('joystick');
+const stick=document.getElementById('stick');
+
+let memoryAccount=null;
+
+document.getElementById('loginBtn').onclick=()=>{
+const u=document.getElementById('usernameInput').value.trim();
+const p=document.getElementById('passwordInput').value.trim();
+if(u.length<2||p.length<3){statusMsg.textContent="用户名至少2位，密码至少3位";return;}
+let saved=memoryAccount;
+try{saved=JSON.parse(localStorage.getItem('fpsAccount')||'null')||memoryAccount;}catch(e){}
+if(saved&&saved.username===u&&saved.password!==p){statusMsg.textContent="密码错误";return;}
+memoryAccount={username:u,password:p};
+try{localStorage.setItem('fpsAccount',JSON.stringify(memoryAccount));}catch(e){}
+me.name=u;
+loginScreen.classList.add('hidden');
+lobbyScreen.classList.remove('hidden');
+};
+
+(function autoFill(){let saved=null;try{saved=JSON.parse(localStorage.getItem('fpsAccount')||'null');}catch(e){}if(saved){document.getElementById('usernameInput').value=saved.username;document.getElementById('passwordInput').value=saved.password;}})();
+
+let lobbyClass='infantry';
+document.querySelectorAll('#classRow .class-btn').forEach(btn=>{
+btn.onclick=()=>{
+document.querySelectorAll('#classRow .class-btn').forEach(b=>b.classList.remove('active'));
+btn.classList.add('active');
+lobbyClass=btn.dataset.cls;
+};
+});
+
+let respawnClass='infantry';
+document.querySelectorAll('#respawnClassRow .class-btn').forEach(btn=>{
+btn.onclick=()=>{
+document.querySelectorAll('#respawnClassRow .class-btn').forEach(b=>b.classList.remove('active'));
+btn.classList.add('active');
+respawnClass=btn.dataset.cls;
+};
+});
+
+function makeRoomCode(){const chars='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';let code='';for(let i=0;i<5;i++)code+=chars[Math.floor(Math.random()*chars.length)];return code;}
+
+document.getElementById('createRoomBtn').onclick=()=>{
+if(!me.name)return;
+roomCode=makeRoomCode();
+roomTip.textContent="正在创建房间...";
+connectPhoton(true,roomCode);
+};
+
+document.getElementById('joinRoomBtn').onclick=()=>{
+if(!me.name)return;
+const code=document.getElementById('roomCodeInput').value.trim().toUpperCase();
+if(code.length<4){roomTip.textContent="输入5位房间码";return;}
+roomCode=code;
+roomTip.textContent="正在加入房间...";
+connectPhoton(false,roomCode);
+};
+
+function connectPhoton(isCreate,code){
+if(photonClient){try{photonClient.disconnect();}catch(e){}}
+const proto=(window.Photon&&Photon.ConnectionProtocol&&Photon.ConnectionProtocol.Wss)||1;
+photonClient=new Photon.LoadBalancing.LoadBalancingClient(proto,APP_ID,"1.0");
+photonClient.onError=(errCode,errMsg)=>{roomTip.textContent="连接错误: "+errMsg;};
+photonClient.onConnect=()=>{
+if(isCreate){
+const opts=new Photon.LoadBalancing.RoomOptions();
+opts.isVisible=false;opts.isOpen=true;opts.maxPlayers=20;
+photonClient.createRoom(code,opts);
+}else{photonClient.joinRoom(code);}
+};
+photonClient.onJoinRoom=()=>{
+connected=true;
+const actor=photonClient.myRoomActor?photonClient.myRoomActor():photonClient.myActor();
+myActorNr=actor?actor.actorNr:Math.floor(Math.random()*10000);
+me.cls=lobbyClass;
+weaponIndex=0;
+me.team=isCreate?"red":(myActorNr%2===0?"red":"blue");
+me.x=me.team==="red"?-15:15;me.z=0;me.yaw=me.team==="red"?0:Math.PI;me.pitch=0;
+me.hp=100;me.alive=true;me.inTank=null;me.fireCooldown=0;
+resetWeapon();
+buildGun(me.cls,getWeapon().name);
+lobbyScreen.classList.add('hidden');
+hud.classList.remove('hidden');
+respawnBox.classList.add('hidden');
+updateTankButton();
+addKillLog("已进入房间 "+code+"，名字："+me.name+"，队伍："+(me.team==="red"?"红队":"蓝队"));
+};
+photonClient.onEvent=(evCode,content,actorNr)=>{
+if(actorNr===myActorNr)return;
+let data;try{data=JSON.parse(content);}catch(e){return;}
+handleRemoteEvent(evCode,data,actorNr);
+};
+photonClient.connectToRegionMaster("AS");
+}
+
+function initThree(){
+scene=new THREE.Scene();
+scene.background=new THREE.Color(0x87a8c4);
+scene.fog=new THREE.Fog(0x87a8c4,40,110);
+camera=new THREE.PerspectiveCamera(75,window.innerWidth/window.innerHeight,.1,300);
+camera.rotation.order='YXZ';
+scene.add(camera);
+renderer=new THREE.WebGLRenderer({antialias:true});
+renderer.setSize(window.innerWidth,window.innerHeight);
+renderer.setPixelRatio(Math.min(window.devicePixelRatio,2));
+document.body.appendChild(renderer.domElement);
+clock=new THREE.Clock();
+scene.add(new THREE.HemisphereLight(0xffffff,0x444444,.9));
+const dir=new THREE.DirectionalLight(0xffffff,.7);dir.position.set(20,40,10);scene.add(dir);
+const ground=new THREE.Mesh(new THREE.PlaneGeometry(120,120),new THREE.MeshLambertMaterial({color:0x4b6043}));
+ground.rotation.x=-Math.PI/2;scene.add(ground);
+const redBase=new THREE.Mesh(new THREE.PlaneGeometry(8,8),new THREE.MeshBasicMaterial({color:0x991b1b}));
+redBase.rotation.x=-Math.PI/2;redBase.position.set(-15,.02,0);scene.add(redBase);
+const blueBase=new THREE.Mesh(new THREE.PlaneGeometry(8,8),new THREE.MeshBasicMaterial({color:0x1d4ed8}));
+blueBase.rotation.x=-Math.PI/2;blueBase.position.set(15,.02,0);scene.add(blueBase);
+const wallMat=new THREE.MeshLambertMaterial({color:0x6b7280});
+[[0,1,-10,8,2,1],[0,1,10,8,2,1],[-8,1,0,1,2,8],[8,1,0,1,2,8],[0,1,0,4,2,4]].forEach(([x,y,z,w,h,d])=>{
+const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),wallMat);m.position.set(x,y,z);scene.add(m);
+});
+window.addEventListener('resize',()=>{
+camera.aspect=window.innerWidth/window.innerHeight;
+camera.updateProjectionMatrix();
+renderer.setSize(window.innerWidth,window.innerHeight);
+});
+buildGun(lobbyClass,WEAPON_LIST[lobbyClass][0].name);
+gunGroup.visible=false;
+}
+
+function buildGun(cls,weaponName){
+if(gunGroup){camera.remove(gunGroup);gunGroup=null;}
+gunGroup=new THREE.Group();
+const dark=new THREE.MeshLambertMaterial({color:0x222222});
+const gray=new THREE.MeshLambertMaterial({color:0x4b5563});
+const olive=new THREE.MeshLambertMaterial({color:0x3f6212});
+const wood=new THREE.MeshLambertMaterial({color:0x7c4a1e});
+if(cls==='at'){
+const tube=new THREE.Mesh(new THREE.CylinderGeometry(.07,.07,.95,10),olive);tube.rotation.x=Math.PI/2;tube.position.set(0,.02,-.2);gunGroup.add(tube);
+const back=new THREE.Mesh(new THREE.CylinderGeometry(.09,.09,.25,10),dark);back.rotation.x=Math.PI/2;back.position.set(0,.02,.35);gunGroup.add(back);
+const sight=new THREE.Mesh(new THREE.BoxGeometry(.04,.12,.16),dark);sight.position.set(0,.14,-.05);gunGroup.add(sight);
+}else if(weaponName==='狙击枪'){
+const body=new THREE.Mesh(new THREE.BoxGeometry(.08,.12,.8),dark);body.position.set(0,0,-.25);gunGroup.add(body);
+const barrel=new THREE.Mesh(new THREE.CylinderGeometry(.022,.022,.85,8),dark);barrel.rotation.x=Math.PI/2;barrel.position.set(0,.02,-1);gunGroup.add(barrel);
+const scope=new THREE.Mesh(new THREE.CylinderGeometry(.04,.04,.32,8),gray);scope.rotation.x=Math.PI/2;scope.position.set(0,.14,-.25);gunGroup.add(scope);
+const stock=new THREE.Mesh(new THREE.BoxGeometry(.08,.14,.28),wood);stock.position.set(0,-.04,.25);gunGroup.add(stock);
+}else if(cls==='tanker'){
+const body=new THREE.Mesh(new THREE.BoxGeometry(.1,.14,.5),gray);body.position.set(0,0,-.15);gunGroup.add(body);
+const barrel=new THREE.Mesh(new THREE.CylinderGeometry(.025,.025,.4,8),dark);barrel.rotation.x=Math.PI/2;barrel.position.set(0,.02,-.55);gunGroup.add(barrel);
+const mag=new THREE.Mesh(new THREE.BoxGeometry(.07,.22,.1),dark);mag.position.set(0,-.16,-.12);gunGroup.add(mag);
+}else{
+const body=new THREE.Mesh(new THREE.BoxGeometry(.09,.13,.62),gray);body.position.set(0,0,-.2);gunGroup.add(body);
+const barrel=new THREE.Mesh(new THREE.CylinderGeometry(.025,.025,.55,8),dark);barrel.rotation.x=Math.PI/2;barrel.position.set(0,.02,-.75);gunGroup.add(barrel);
+const mag=new THREE.Mesh(new THREE.BoxGeometry(.07,.24,.12),dark);mag.position.set(0,-.18,-.18);mag.rotation.x=-.15;gunGroup.add(mag);
+const stock=new THREE.Mesh(new THREE.BoxGeometry(.08,.12,.22),gray);stock.position.set(0,-.02,.16);gunGroup.add(stock);
+}
+gunGroup.position.set(.34,-.3,-.52);
+gunGroup.rotation.y=-.05;
+camera.add(gunGroup);
+}
+
+function getWeapon(){if(me.inTank)return TANK_WEAPON;const list=WEAPON_LIST[me.cls]||WEAPON_LIST.infantry;if(weaponIndex>=list.length)weaponIndex=0;return list[weaponIndex];}
+function resetWeapon(){const w=getWeapon();ammo=w.mag;reloading=false;reloadTimer=0;reloadDuration=0;}
+function startReload(){if(!connected||!me.alive)return;const w=getWeapon();if(reloading||ammo>=w.mag)return;reloading=true;reloadTimer=w.reloadTime;reloadDuration=w.reloadTime;}
+
+function createPlayerMesh(team,cls,name){
+const group=new THREE.Group();
+const color=team==='red'?0xdc2626:0x2563eb;
+const bodyMat=new THREE.MeshLambertMaterial({color});
+const skinMat=new THREE.MeshLambertMaterial({color:0xfcd5b6});
+const darkMat=new THREE.MeshLambertMaterial({color:0x222222});
+const legL=new THREE.Mesh(new THREE.BoxGeometry(.22,.7,.22),darkMat);legL.position.set(-.15,.35,0);group.add(legL);
+const legR=legL.clone();legR.position.x=.15;group.add(legR);
+const torso=new THREE.Mesh(new THREE.BoxGeometry(.55,.7,.3),bodyMat);torso.position.set(0,1.05,0);group.add(torso);
+const head=new THREE.Mesh(new THREE.BoxGeometry(.35,.35,.35),skinMat);head.position.set(0,1.6,0);group.add(head);
+const armL=new THREE.Mesh(new THREE.BoxGeometry(.18,.6,.18),bodyMat);armL.position.set(-.37,1.05,-.1);group.add(armL);
+const armR=armL.clone();armR.position.x=.37;group.add(armR);
+const gunMat=new THREE.MeshLambertMaterial({color:cls==='at'?0x4d7c0f:0x111827});
+const gun=new THREE.Mesh(new THREE.BoxGeometry(cls==='at'?.16:.1,.14,cls==='at'?1.2:.8),gunMat);
+gun.position.set(.25,1.15,-.5);group.add(gun);
+const canvas=document.createElement('canvas');canvas.width=256;canvas.height=64;
+const ctx=canvas.getContext('2d');
+ctx.fillStyle='rgba(0,0,0,.5)';ctx.fillRect(0,0,256,64);
+ctx.fillStyle='#fff';ctx.font='bold 28px sans-serif';ctx.textAlign='center';ctx.fillText(name||'玩家',128,42);
+const tex=new THREE.CanvasTexture(canvas);
+const sprite=new THREE.Sprite(new THREE.SpriteMaterial({map:tex}));
+sprite.scale.set(2.2,.55,1);sprite.position.set(0,2.15,0);group.add(sprite);
+return group;
+}
+
+function createTankMesh(team){
+const group=new THREE.Group();
+const color=team==='red'?0xb91c1c:0x1d4ed8;
+const mat=new THREE.MeshLambertMaterial({color});
+const dark=new THREE.MeshLambertMaterial({color:0x1f2937});
+const hull=new THREE.Mesh(new THREE.BoxGeometry(2.6,.9,3.6),mat);hull.position.y=.75;group.add(hull);
+const trackL=new THREE.Mesh(new THREE.BoxGeometry(.5,.6,3.8),dark);trackL.position.set(-1.3,.4,0);group.add(trackL);
+const trackR=trackL.clone();trackR.position.x=1.3;group.add(trackR);
+const turret=new THREE.Mesh(new THREE.BoxGeometry(1.6,.8,1.8),mat);turret.position.set(0,1.6,0);group.add(turret);
+const barrel=new THREE.Mesh(new THREE.CylinderGeometry(.12,.12,2.6,8),dark);barrel.rotation.x=Math.PI/2;barrel.position.set(0,1.6,-1.8);group.add(barrel);
+return group;
+}
+
+function addKillLog(text){
+const div=document.createElement('div');div.textContent=text;killlog.appendChild(div);
+while(killlog.children.length>5)killlog.removeChild(killlog.firstChild);
+}
+
+function updateTankButton(){
+const btn=document.getElementById('tankBtn');
+if(me.cls==='tanker'&&me.alive){btn.classList.remove('hidden');btn.textContent=me.inTank?"下坦克":"上坦克";}
+else{btn.classList.add('hidden');}
+}
+
+joystick.addEventListener('pointerdown',e=>{
+e.stopPropagation();joyPointerId=e.pointerId;
+const rect=joystick.getBoundingClientRect();
+joyCenterX=rect.left+rect.width/2;joyCenterY=rect.top+rect.height/2;
+joystick.setPointerCapture(e.pointerId);
+});
+joystick.addEventListener('pointermove',e=>{
+if(e.pointerId!==joyPointerId)return;e.stopPropagation();
+let dx=e.clientX-joyCenterX,dy=e.clientY-joyCenterY;
+const maxR=46,len=Math.hypot(dx,dy);
+if(len>maxR){dx=dx/len*maxR;dy=dy/len*maxR;}
+stick.style.transform=`translate(${dx}px, ${dy}px)`;
+joyX=dx/maxR;joyY=-dy/maxR;
+});
+function endJoy(e){if(e.pointerId!==joyPointerId)return;joyPointerId=null;joyX=0;joyY=0;stick.style.transform='translate(0,0)';}
+joystick.addEventListener('pointerup',endJoy);
+joystick.addEventListener('pointercancel',endJoy);
+
+document.addEventListener('pointerdown',e=>{
+if(!connected)return;
+if(e.target.closest('#joystick')||e.target.closest('#actions')||e.target.closest('#respawnBox'))return;
+if(lookPointerId===null){lookPointerId=e.pointerId;lastLookX=e.clientX;lastLookY=e.clientY;}
+});
+document.addEventListener('pointermove',e=>{
+if(e.pointerId!==lookPointerId)return;
+const dx=e.clientX-lastLookX,dy=e.clientY-lastLookY;
+lastLookX=e.clientX;lastLookY=e.clientY;
+me.yaw-=dx*.004;
+me.pitch=Math.max(-1.2,Math.min(1.2,me.pitch-dy*.004));
+});
+function endLook(e){if(e.pointerId===lookPointerId)lookPointerId=null;}
+document.addEventListener('pointerup',endLook);
+document.addEventListener('pointercancel',endLook);
+
+document.getElementById('fireBtn').onclick=()=>fire();
+document.getElementById('reloadBtn').onclick=()=>startReload();
+
+document.getElementById('weaponBtn').onclick=()=>{
+if(!connected||!me.alive||me.inTank)return;
+const list=WEAPON_LIST[me.cls]||[];
+if(list.length<=1){addKillLog('这个职业只有一把武器');return;}
+weaponIndex=(weaponIndex+1)%list.length;
+resetWeapon();
+buildGun(me.cls,getWeapon().name);
+addKillLog('已换武器：'+getWeapon().name);
+};
+
+function fire(){
+if(!connected||!me.alive||me.fireCooldown>0||reloading)return;
+const w=getWeapon();
+if(ammo<=0){startReload();return;}
+ammo--;recoil=1;me.fireCooldown=w.fireRate;
+const dir=new THREE.Vector3(0,0,-1).applyEuler(camera.rotation);
+let origin;
+if(me.inTank){const t=tanks.get(me.inTank);origin=t?new THREE.Vector3(t.data.x,1.6,t.data.z):new THREE.Vector3(me.x,1.4,me.z);}
+else{origin=new THREE.Vector3(me.x,1.4,me.z);}
+spawnBulletVisual(origin,dir,w.bulletCls,w.dmgTank,w.dmgPlayer);
+sendEvent(EV_SHOOT,{x:origin.x,y:origin.y,z:origin.z,dx:dir.x,dy:dir.y,dz:dir.z,cls:w.bulletCls,owner:myActorNr,name:me.name,team:me.team});
+if(ammo<=0)startReload();
+}
+
+function spawnBulletVisual(origin,dir,cls,dmgTank,dmgPlayer){
+const size=cls==='tank'?.25:(cls==='at'?.18:.06);
+const color=cls==='tank'?0xfacc15:(cls==='at'?0xf97316:0xffffff);
+const mesh=new THREE.Mesh(new THREE.SphereGeometry(size,6,6),new THREE.MeshBasicMaterial({color}));
+mesh.position.copy(origin);scene.add(mesh);
+bullets.push({mesh,dir:dir.clone().normalize(),speed:cls==='at'?22:(cls==='tank'?32:45),life:2.2,cls,owner:myActorNr,team:me.team,name:me.name,dmgTank,dmgPlayer});
+}
+
+function removeMyTank(silent){
+if(!me.inTank)return;
+const id=me.inTank;
+destroyTank(id,'',silent);
+if(!silent)sendEvent(EV_DESTROY_TANK,{id,by:'',silent:true});
+me.inTank=null;resetWeapon();updateTankButton();
+}
+
+document.getElementById('tankBtn').onclick=()=>{
+if(!connected||!me.alive||me.cls!=='tanker')return;
+if(me.inTank){removeMyTank(false);return;}
+const tankId=myActorNr+"_"+Date.now();
+me.inTank=tankId;
+const tankObj={id:tankId,team:me.team,x:me.x,z:me.z,yaw:me.yaw,hp:350,driver:myActorNr,driverName:me.name};
+addOrUpdateTank(tankObj);
+sendEvent(EV_TANK,tankObj);
+resetWeapon();updateTankButton();
+};
+
+document.getElementById('classBtn').onclick=()=>{
+if(!connected||!me.alive)return;
+if(me.inTank)removeMyTank(false);
+const order=['infantry','at','tanker'];
+me.cls=order[(order.indexOf(me.cls)+1)%order.length];
+weaponIndex=0;resetWeapon();buildGun(me.cls,getWeapon().name);
+updateTankButton();
+addKillLog('已切换职业：'+clsName(me.cls)+'（'+getWeapon().name+'）');
+};
+
+document.getElementById('respawnBtn').onclick=()=>{
+me.cls=respawnClass;weaponIndex=0;me.alive=true;me.hp=100;me.inTank=null;
+me.x=me.team==='red'?-15:15;me.z=0;me.yaw=me.team==='red'?0:Math.PI;me.pitch=0;
+resetWeapon();buildGun(me.cls,getWeapon().name);
+respawnBox.classList.add('hidden');updateTankButton();
+};
+
+function clsName(c){return c==='infantry'?'步兵':(c==='at'?'反坦克兵':'坦克兵');}
+
+function sendEvent(code,obj){
+if(!connected||!photonClient||!photonClient.myRoom())return;
+try{photonClient.myRoom().raiseEvent(code,JSON.stringify(obj));}catch(e){}
+}
+
+function handleRemoteEvent(code,data,actorNr){
+if(code===EV_STATE){
+let rp=remotePlayers.get(actorNr);
+if(!rp){const mesh=createPlayerMesh(data.team,data.cls,data.name);scene.add(mesh);rp={data,mesh,tx:data.x,tz:data.z,tyaw:data.yaw};remotePlayers.set(actorNr,rp);}
+rp.data=data;rp.tx=data.x;rp.tz=data.z;rp.tyaw=data.yaw;
+if(data.inTank&&data.tank)addOrUpdateTank(data.tank);
+return;
+}
+if(code===EV_SHOOT){
+const origin=new THREE.Vector3(data.x,data.y,data.z);
+const dir=new THREE.Vector3(data.dx,data.dy,data.dz);
+spawnRemoteBullet(origin,dir,data);return;
+}
+if(code===EV_HIT){
+if(data.targetType==='player'&&data.targetId===myActorNr){
+if(!me.alive)return;
+me.hp-=data.dmg;
+addKillLog(data.by+" 打中了你 -"+data.dmg);
+if(me.hp<=0){me.hp=0;me.alive=false;if(me.inTank)removeMyTank(true);updateTankButton();respawnBox.classList.remove('hidden');sendEvent(EV_KILL,{text:data.by+" 击杀了 "+me.name});}
+}else if(data.targetType==='tank'&&tanks.has(data.targetId)){
+const t=tanks.get(data.targetId);
+if(t.data.driver===myActorNr){
+t.data.hp-=data.dmg;
+addKillLog(data.by+" 打中你的坦克 -"+data.dmg);
+if(t.data.hp<=0){
+destroyTank(t.data.id,data.by,false);
+if(me.inTank===t.data.id){me.inTank=null;me.alive=false;me.hp=0;resetWeapon();updateTankButton();respawnBox.classList.remove('hidden');}
+sendEvent(EV_DESTROY_TANK,{id:t.data.id,by:data.by});
+}
+}
+}
+return;
+}
+if(code===EV_TANK){addOrUpdateTank(data);return;}
+if(code===EV_DESTROY_TANK){destroyTank(data.id,data.by,data.silent);return;}
+if(code===EV_KILL){addKillLog(data.text);return;}
+}
+
+function spawnRemoteBullet(origin,dir,data){
+const cls=data.cls;
+const size=cls==='tank'?.25:(cls==='at'?.18:.06);
+const color=cls==='tank'?0xfacc15:(cls==='at'?0xf97316:0xffffff);
+const mesh=new THREE.Mesh(new THREE.SphereGeometry(size,6,6),new THREE.MeshBasicMaterial({color}));
+mesh.position.copy(origin);scene.add(mesh);
+bullets.push({mesh,dir:dir.clone().normalize(),speed:cls==='at'?22:(cls==='tank'?32:45),life:2.2,cls,owner:data.owner,team:data.team,name:data.name,remote:true});
+}
+
+function addOrUpdateTank(t){
+let obj=tanks.get(t.id);
+if(!obj){const mesh=createTankMesh(t.team);scene.add(mesh);obj={data:t,mesh,tx:t.x,tz:t.z,tyaw:t.yaw};tanks.set(t.id,obj);}
+else{obj.data=t;obj.tx
