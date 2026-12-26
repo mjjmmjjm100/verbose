@@ -118,9 +118,8 @@ loadScript([
 ],()=>{
   if(!window.THREE){ showLoadError("Three.js 加载失败"); return; }
   loadScript([
-  "https://cdn.jsdelivr.net/gh/PhotonEngine/Photon-Javascript-Sdk@master/Photon-Javascript_SDK.min.js",
-  "https://fastly.jsdelivr.net/gh/PhotonEngine/Photon-Javascript-Sdk@master/Photon-Javascript_SDK.min.js",
-  "https://unpkg.com/photon-websocket@4.1.5/Photon-Javascript_SDK.min.js"
+  "https://cdn.photonengine.com/js/photon-js-sdk/4.1.5/photon.min.js",
+  "https://cdn.jsdelivr.net/npm/photon-websocket@4.1.5/photon.min.js"
   ],()=>{
     if(!window.Photon){ showLoadError("Photon SDK 加载失败"); return; }
     init();
