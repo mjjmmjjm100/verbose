@@ -2,322 +2,138 @@
 <html lang="zh-CN">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>SandPvP</title>
-<style>
-*{margin:0;padding:0;box-sizing:border-box;user-select:none;-webkit-user-select:none}
-html,body{width:100%;height:100%;overflow:hidden;background:#07090c;font-family:sans-serif;touch-action:none;color:#fff}
-canvas{display:block}
-.hidden{display:none!important}
-#app{position:fixed;inset:0}
-#gameCanvas{position:absolute;inset:0;width:100%;height:100%}
-#leftHud{position:absolute;left:12px;top:12px;z-index:20;display:flex;flex-direction:column;gap:10px;pointer-events:none}
-#userCard{display:flex;align-items:center;gap:10px;background:rgba(8,10,14,.82);border:1px solid #2b3445;padding:8px 10px;border-radius:6px;min-width:150px}
-#avatar{width:38px;height:38px;border-radius:50%;background:linear-gradient(135deg,#60a5fa,#2563eb);display:flex;align-items:center;justify-content:center;font-size:20px}
-#userInfo{font-size:12px;line-height:1.4}
-#userInfo b{display:block;font-size:14px;color:#e2e8f0}
-#announceBox{width:230px;background:rgba(8,10,14,.82);border:1px solid #2b3445;border-radius:6px;padding:10px;font-size:11px;line-height:1.6;color:#cbd5e1}
-#announceBox h4{color:#fbbf24;font-size:13px;margin-bottom:6px}
-#rightPanel{position:absolute;right:12px;top:12px;bottom:12px;width:min(340px,52%);background:rgba(8,10,14,.9);border:1px solid #2b3445;border-radius:8px;z-index:30;display:flex;flex-direction:column;padding:12px;gap:10px}
-.panelHead{display:flex;align-items:center;justify-content:space-between;font-weight:bold;font-size:15px;border-bottom:1px solid #2b3445;padding-bottom:8px}
-.panelHead span{font-size:12px;color:#94a3b8;font-weight:normal}
-.panelBody{flex:1;overflow:auto;display:flex;flex-direction:column;gap:8px}
-.menuItem{display:flex;align-items:center;gap:10px;background:#11161f;border:1px solid #2b3445;border-radius:6px;padding:11px 12px;color:#fff;font-size:14px;text-align:left;cursor:pointer}
-.menuItem:hover,.menuItem.active{border-color:#f59e0b;background:#1b2230}
-.menuItem small{display:block;color:#94a3b8;font-size:11px;margin-top:2px}
-.menuIcon{font-size:20px;width:26px;text-align:center}
-.backBtn{align-self:flex-start;padding:6px 12px;background:#11161f;border:1px solid #334155;border-radius:5px;color:#cbd5e1;font-size:12px;cursor:pointer}
-.panelTip{font-size:11px;color:#94a3b8;text-align:center;min-height:16px}
-.mapGrid{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
-.mapCard{background:#0f141d;border:2px solid #2b3445;border-radius:6px;padding:6px;cursor:pointer;text-align:center;font-size:12px}
-.mapCard.active{border-color:#f59e0b;background:#1b2230}
-.mapThumb{height:58px;border-radius:4px;margin-bottom:4px;position:relative;overflow:hidden}
-.mapThumb::after{content:'';position:absolute;inset:0;background:repeating-linear-gradient(90deg,rgba(255,255,255,.08) 0 10px,transparent 10px 20px)}
-.roomCode{font-size:18px;letter-spacing:3px;color:#fbbf24;font-weight:bold}
-#hud{position:absolute;inset:0;pointer-events:none;z-index:25}
-#topStats{position:absolute;left:12px;top:12px;display:flex;gap:8px}
-.statBox{background:rgba(8,10,14,.78);border:1px solid #2b3445;border-radius:5px;padding:6px 10px;font-size:13px;display:flex;align-items:center;gap:6px}
-#weaponBox{position:absolute;right:12px;top:12px;background:rgba(8,10,14,.78);border:1px solid #2b3445;border-radius:5px;padding:6px 10px;font-size:13px}
-#hpBox{position:absolute;left:50%;bottom:16px;transform:translateX(-50%);width:220px;background:rgba(8,10,14,.78);border:1px solid #2b3445;border-radius:5px;padding:6px 10px;display:flex;align-items:center;gap:8px}
-#hpBarWrap{flex:1;height:12px;background:#1f2937;border-radius:3px;overflow:hidden}
-#hpBar{height:100%;width:100%;background:linear-gradient(90deg,#ef4444,#f59e0b)}
-#crosshair{position:absolute;left:50%;top:50%;width:16px;height:16px;transform:translate(-50%,-50%)}
-#crosshair::before,#crosshair::after{content:'';position:absolute;background:#fff}
-#crosshair::before{left:7px;top:0;width:2px;height:16px}
-#crosshair::after{top:7px;left:0;height:2px;width:16px}
-#scopeMask{position:absolute;inset:0;background:radial-gradient(circle at center,transparent 28%,rgba(0,0,0,.88) 60%);pointer-events:none;display:none}
-#scopeMask.active{display:block}
-#killFeed{position:absolute;left:12px;top:64px;font-size:12px;color:#fde68a;max-width:220px;line-height:1.5}
-#reloadText{position:absolute;left:50%;top:58%;transform:translateX(-50%);font-size:13px;color:#fbbf24;text-shadow:0 1px 3px #000}
-#joyWrap{position:absolute;left:18px;bottom:22px;width:124px;height:124px;border-radius:50%;background:rgba(255,255,255,.1);border:2px solid rgba(255,255,255,.35);pointer-events:auto}
-#joyStick{position:absolute;left:50%;top:50%;width:50px;height:50px;margin:-25px 0 0 -25px;border-radius:50%;background:rgba(255,255,255,.55);pointer-events:none}
-#rightBtns{position:absolute;right:16px;bottom:22px;display:grid;grid-templconst CFG = {
-  SUPABASE_URL: "https://yprfjmjutwcaniqohakv.supabase.co",
-  SUPABASE_KEY: "sb_publishable_qkfwvT0-joiS1W00yFuRZA_hJXZzC01"
-};
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#0a0a0c">
+<title>SandPvP - 3D 沙盒对战</title>
+<link rel="stylesheet" href="./css/ui.css">
 
-const MAPS = [
-  { id: "town", name: "晴天小镇", color: 0x9ec5ff, ground: 0xb8b2a6 },
-  { id: "neon", name: "霓虹夜城", color: 0x1a1f3d, ground: 0x2b2f4a },
-  { id: "desert", name: "落日沙漠", color: 0xf5b26b, ground: 0xd9a75c },
-  { id: "snow", name: "雪松林地", color: 0xcfe8ff, ground: 0xe8eef5 },
-  { id: "harbor", name: "暮色海港", color: 0x6c7ea8, ground: 0x5e6675 },
-  { id: "waste", name: "废土遗迹", color: 0xb29b7a, ground: 0x8b7a62 }
-];
-
-const WEAPONS = [
-  { id: "m4", name: "M4 步枪", mag: 30, fireRate: 0.11, reload: 2.0, dmg: 26, spread: 0.012, scopeFov: 48 },
-  { id: "ak", name: "AK 步枪", mag: 30, fireRate: 0.13, reload: 2.2, dmg: 32, spread: 0.016, scopeFov: 48 },
-  { id: "shotgun", name: "泵动霰弹枪", mag: 8, fireRate: 0.65, reload: 2.6, dmg: 18, spread: 0.045, scopeFov: 55 },
-  { id: "rpg", name: "RPG-26", mag: 1, fireRate: 1.2, reload: 2.8, dmg: 120, spread: 0.008, scopeFov: 42 },
-  { id: "sniper", name: "L-96 狙击", mag: 5, fireRate: 1.1, reload: 2.4, dmg: 95, spread: 0.002, scopeFov: 28 },
-  { id: "gatling", name: "加特林机枪", mag: 120, fireRate: 0.06, reload: 3.0, dmg: 18, spread: 0.022, scopeFov: 55 }
-];
-
-const $ = id => document.getElementById(id);
-let scene, camera, renderer, clock;
-let started = false, onlineMode = false;
-let myId = Math.floor(Math.random() * 1000000);
-let realtimeClient = null, realtimeChannel = null;
-let yaw = 0, pitch = 0;
-let player = { x: 0, y: 1.7, z: 8, vy: 0, onGround: true, hp: 100, kills: 0 };
-let enemies = [], currentWeaponIndex = 0, ammoInMag = 30;
-let reloading = false, reloadTimer = 0, reloadAnimT = 0, fireCooldown = 0, scoped = false;
-let gunGroup = null;
-let joyId = null, joyCX = 0, joyCY = 0, joyX = 0, joyY = 0;
-let lookId = null, lastLX = 0, lastLY = 0;
-let chatWarned = false, idleTimer = 0, idleWarned = false;
-let gameTime = 0, selectedMap = "town";
-
-function toast(msg) {
-  const t = $("toast");
-  t.textContent = msg;
-  t.classList.remove("hidden");
-  clearTimeout(window.__tt);
-  window.__tt = setTimeout(() => t.classList.add("hidden"), 2200);
-}
-
-function showModal(title, text, btnText, onOk) {
-  const old = $("modal");
-  if (old) old.remove();
-  const d = document.createElement("div");
-  d.id = "modal";
-  d.className = "modal";
-  d.innerHTML = `<div class="modalBox"><h3>${title}</h3><div>${text}</div><button id="modalOk">${btnText || "知道了"}</button></div>`;
-  document.body.appendChild(d);
-  $("modalOk").onclick = () => { d.remove(); if (onOk) onOk(); };
-}
-
-function loadScript(list, cb) {
-  let i = 0;
-  function next() {
-    if (i >= list.length) { cb(false); return; }
-    const s = document.createElement("script");
-    s.src = list[i++];
-    s.onload = () => cb(true);
-    s.onerror = () => next();
-    document.head.appendChild(s);
+<script>
+(function(){
+  function showErr(msg){
+    var bar=document.getElementById('errbar');
+    if(!bar){bar=document.createElement('div');bar.id='errbar';bar.className='errbar';
+      bar.onclick=function(){bar.style.display='none';};
+      if(document.body)document.body.appendChild(bar);
+      else document.addEventListener('DOMContentLoaded',function(){document.body.appendChild(bar);});}
+    bar.textContent='⚠ '+msg+'（点此关闭）';bar.style.display='block';
   }
-  next();
-}
+  window.__showErr=showErr;
+  window.onerror=function(msg,src,line,col){showErr('脚本错误: '+msg+' @'+(line||'?')+':'+(col||'?'));return false;};
+  window.addEventListener('unhandledrejection',function(e){
+    showErr('异步错误: '+(e.reason&&e.reason.message?e.reason.message:e.reason));});
+})();
+</script>
 
-function renderMainMenu() {
-  $("panelSub").textContent = "主菜单";
-  $("panelBody").innerHTML = `
-    <button class="menuItem" id="mStart"><span class="menuIcon">▶</span><div>开始游戏<small>选地图 → 选枪 → 单机 / 联机</small></div></button>
-    <button class="menuItem" id="mChat"><span class="menuIcon">🌐</span><div>世界聊天<small>全局频道，与玩家交流</small></div></button>
-    <button class="menuItem" id="mCredits"><span class="menuIcon">📜</span><div>制作名单<small>作者 / 组织 / 技术栈</small></div></button>
-    <button class="menuItem" id="mTheme"><span class="menuIcon">🎨</span><div>主题：深色<small>点击免费切换</small></div></button>
-  `;
-  $("mStart").onclick = renderMapSelect;
-  $("mChat").onclick = () => toast("进入联机后启用聊天");
-  $("mCredits").onclick = () => showModal("制作名单", "SandPvP 网页沙盒<br>前端 Three.js<br>联机 Supabase Realtime");
-  $("mTheme").onclick = () => toast("已是深色主题");
-}
-
-function renderMapSelect() {
-  $("panelSub").textContent = "选择地图";
-  $("panelBody").innerHTML = `
-    <button class="backBtn" id="backMain">返回</button>
-    <div class="mapGrid" id="mapGrid"></div>
-    <div class="panelTip">选择地图后进入模式选择</div>
-  `;
-  $("backMain").onclick = renderMainMenu;
-  const grid = $("mapGrid");
-  MAPS.forEach(m => {
-    const c = document.createElement("div");
-    c.className = "mapCard" + (m.id === selectedMap ? " active" : "");
-    c.innerHTML = `<div class="mapThumb" style="background:linear-gradient(180deg,#${m.color.toString(16).padStart(6,"0")},#333)"></div>${m.name}`;
-    c.onclick = () => {
-      selectedMap = m.id;
-      renderModeSelect();
-    };
-    grid.appendChild(c);
-  });
-}
-
-function renderModeSelect() {
-  const map = MAPS.find(m => m.id === selectedMap) || MAPS[0];
-  $("panelSub").textContent = "模式 · " + map.name;
-  $("panelBody").innerHTML = `
-    <button class="backBtn" id="backMap">返回</button>
-    <button class="menuItem" id="modeSingle"><span class="menuIcon">🕹</span><div>单机练习<small>先选枪 → 个人冲杀 · 本地运算</small></div></button>
-    <button class="menuItem" id="modeCreate"><span class="menuIcon">＋</span><div>创建房间<small>拿房间码 → 好友加入</small></div></button>
-    <button class="menuItem" id="modeJoin"><span class="menuIcon">☰</span><div>加入房间<sm/* ================= 第三段：枪口弹道 / 后坐力手感 / 布娃娃倒地 / 出生点坦克 ================= */
-
-// 1. 补充武器属性与新增金色 MP5
-WEAPONS[0].name = "M4 消音战术步枪";
-WEAPONS[1].name = "QBZ-95 无托步枪";
-WEAPONS[2].name = "木托泵动霰弹枪";
-WEAPONS[3].name = "RPG-26 火箭筒";
-WEAPONS[4].name = "L-96 狙击步枪";
-WEAPONS[5].name = "加特林机枪";
-WEAPONS.push({
-  id: "mp5",
-  name: "黄金 MP5",
-  mag: 30,
-  fireRate: 0.085,
-  reload: 1.8,
-  dmg: 22,
-  spread: 0.014,
-  scopeFov: 52
-});
-WEAPONS.forEach(function (w) {
-  w.recoil = w.id === "rpg" ? 0.24 : w.id === "sniper" ? 0.15 : w.id === "shotgun" ? 0.12 : w.id === "mp5" ? 0.022 : w.id === "gatling" ? 0.014 : 0.038;
-  w.muzzleZ = w.id === "rpg" ? -0.98 : w.id === "sniper" ? -1.4 : w.id === "shotgun" ? -1.05 : w.id === "mp5" ? -0.62 : -0.98;
-});
-
-// 2. 新增状态变量（用 var，避免和前面 let/const 冲突）
-var recoilKick = 0;
-var gunBobT = 0;
-var muzzleFlashTimer = 0;
-var muzzleFlashMesh = null;
-var tracerPool = [];
-var tankRoot = null;
-var tankTurret = null;
-var tankBarrel = null;
-var tankInUse = false;
-var tankX = 3.6, tankZ = 5.2;
-var tankYaw = 0;
-var tankHp = 500;
-var tankFireCd = 0;
-var tankRecoil = 0;
-var enemyTankRoot = null;
-var enemyTankHp = 320;
-var enemyTankFireCd = 2.5;
-var playerDead = false;
-var playerDeathT = 0;
-var tankBtnEl = null;
-
-// 3. 给人物加关节，支持走路摆动和死亡倒地
-createTacticalDoll = function (teamColor) {
-  var g = new THREE.Group();
-  var mainColor = teamColor || 0x7fb3e8;
-  var blue = new THREE.MeshLambertMaterial({ color: mainColor });
-  var dark = new THREE.MeshLambertMaterial({ color: 0x2b3340 });
-  var light = new THREE.MeshLambertMaterial({ color: 0xdbeafe });
-  var packMat = new THREE.MeshLambertMaterial({ color: 0x475569 });
-
-  // 躯干
-  var torso = new THREE.Group();
-  torso.position.y = 1.05;
-  g.add(torso);
-  var chest = new THREE.Mesh(new THREE.BoxGeometry(0.44, 0.56, 0.26), blue);
-  chest.position.y = 0.18;
-  torso.add(chest);
-  var vest = new THREE.Mesh(new THREE.BoxGeometry(0.48, 0.34, 0.3), dark);
-  vest.position.y = 0.22;
-  torso.add(vest);
-  var backpack = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.4, 0.18), packMat);
-  backpack.position.set(0, 0.2, 0.24);
-  torso.add(backpack);
-
-  // 头 + 头盔 + 护目镜
-  var headGroup = new THREE.Group();
-  headGroup.position.y = 0.64;
-  torso.add(headGroup);
-  var head = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.3, 0.3), light);
-  headGroup.add(head);
-  var helmet = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.14, 0.34), blue);
-  helmet.position.y = 0.14;
-  headGroup.add(helmet);
-  var visor = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.09, 0.08), dark);
-  visor.position.set(0, 0.02, -0.16);
-  headGroup.add(visor);
-
-  // 手臂（肩部枢轴，方便摆动/倒地）
-  function makeArm(side) {
-    var arm = new THREE.Group();
-    arm.position.set(side * 0.3, 0.38, 0);
-    var upper = new THREE.Mesh(new THREE.BoxGeometry(0.13, 0.34, 0.13), blue);
-    upper.position.y = -0.17;
-    arm.add(upper);
-    var lower = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.28, 0.12), dark);
-    lower.position.y = -0.48;
-    arm.add(lower);
-    var hand = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.1, 0.1), light);
-    hand.position.y = -0.66;
-    arm.add(hand);
-    return arm;
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+    "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/",
+    "@supabase/supabase-js": "https://esm.sh/@supabase/supabase-js@2"
   }
-  var armL = makeArm(-1);
-  var armR = makeArm(1);
-  torso.add(armL);
-  torso.add(armR);
+}
+</script>
+</head>
+<body>
 
-  // 腿（髋部枢轴）
-  function makeLeg(side) {
-    var leg = new THREE.Group();
-    leg.position.set(side * 0.14, -0.12, 0);
-    var thigh = new THREE.Mesh(new THREE.BoxGeometry(0.17, 0.36, 0.17), dark);
-    thigh.position.y = -0.18;
-    leg.add(thigh);
-    var shin = new THREE.Mesh(new THREE.BoxGeometry(0.15, 0.34, 0.15), blue);
-    shin.position.y = -0.52;
-    leg.add(shin);
-    var boot = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.12, 0.24), dark);
-    boot.position.set(0, -0.74, -0.04);
-    leg.add(boot);
-    return leg;
-  }
-  var legL = makeLeg(-1);
-  var legR = makeLeg(1);
-  g.add(legL);
-  g.add(legR);
+<canvas id="game"></canvas>
+<div id="errbar" class="errbar"></div>
 
-  // 胸前挂枪
-  var gun = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.12, 0.55), dark);
-  gun.position.set(0.15, 0.15, -0.28);
-  torso.add(gun);
+<!-- ===== 主菜单 ===== -->
+<div id="menu" class="menu-root">
+  <div class="left-col">
+    <div class="user-card">
+      <div class="avatar" id="uAvatar">🪖</div>
+      <div class="uinfo">
+        <div class="uname" id="uName">访客001</div>
+        <div class="ulv">Lv.3 <span class="expbar"><i id="uExp"></i></span> 8/20</div>
+      </div>
+    </div>
+    <div class="notice">
+      <div class="notice-t">📢 公告栏</div>
+      <div class="notice-b" id="noticeBody">
+        · 单机/人机模式不消耗联机额度<br>
+        · 联机走 Supabase 免费额度，别乱刷<br>
+        · 站着不动会被请离联机模式<br>
+        · 官方服务器空闲自动休眠
+      </div>
+    </div>
+  </div>
 
-  g.userData = {
-    parts: { torso: torso, head: headGroup, armL: armL, armR: armR, legL: legL, legR: legR }
-  };
-  return g;
-};
+  <div class="panel">
+    <div class="panel-title">SAND <span>PVP</span></div>
+    <button class="btn gold" id="btnStart">开始游戏</button>
+    <button class="btn" id="btnWorldChat">世界聊天</button>
+    <button class="btn dim" id="btnQQ">QQ 邮箱注册 / 登录</button>
+    <div class="panel-foot">v1.0.0 · 访客模式</div>
+  </div>
+</div>
 
-// 4. 详细坦克模型（M1 沙漠黄风格）
-function buildTankMesh(bodyColor) {
-  var g = new THREE.Group();
-  var sand = new THREE.MeshLambertMaterial({ color: bodyColor || 0xc2a878 });
-  var sandDark = new THREE.MeshLambertMaterial({ color: 0x9e875d });
-  var trackMat = new THREE.MeshLambertMaterial({ color: 0x262626 });
-  var metal = new THREE.MeshLambertMaterial({ color: 0x1f2937 });
+<!-- ===== 选地图 ===== -->
+<div id="mapPage" class="page hidden">
+  <div class="page-head"><button class="back" data-back="menu">← 返回</button><h3>选择地图</h3></div>
+  <div class="map-grid" id="mapGrid"></div>
+</div>
 
-  // 下车体
-  var lower = new THREE.Mesh(new THREE.BoxGeometry(2.7, 0.75, 4.2), sandDark);
-  lower.position.y = 0.72;
-  g.add(lower);
-  // 前斜装甲
-  var frontSlope = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.2, 1.2), sand);
-  frontSlope.position.set(0, 1.08, -2.05);
-  frontSlope.rotation.x = 0.38;
-  g.add(frontSlope);
-  // 侧裙板
-  [-1.42, 1.42].forEach(function (x) {
-    var skirt = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.68, 4.3), sand);
-    skirt.position.set(x, 0.85, 0);
-    g.add(skirt);
-  });
-  // 履带与负重轮
-  [-1.32, 1.32].forEach(functi
+<!-- ===== 选模式 ===== -->
+<div id="modePage" class="page hidden">
+  <div class="page-head"><button class="back" data-back="mapPage">← 返回</button><h3>选择模式</h3></div>
+  <div class="mode-list">
+    <button class="btn gold" id="mSolo">单机练习（本地人机）</button>
+    <button class="btn" id="mRange">靶场训练（单机）</button>
+    <button class="btn" id="mCreate">创建房间</button>
+    <button class="btn" id="mJoin">加入房间</button>
+    <button class="btn dim" id="mOfficial">官方服务器（自由房间）</button>
+  </div>
+</div>
+
+<!-- ===== 加入房间 ===== -->
+<div id="joinPage" class="page hidden">
+  <div class="page-head"><button class="back" data-back="modePage">← 返回</button><h3>加入房间</h3></div>
+  <input class="code-input" id="joinCode" maxlength="5" placeholder="输入5位房间码">
+  <button class="btn gold" id="joinGo">进入房间</button>
+</div>
+
+<!-- ===== 房间等待 ===== -->
+<div id="roomPage" class="page hidden">
+  <div class="page-head"><button class="back" id="roomLeave">← 离开</button><h3>房间等待</h3></div>
+  <div class="room-code">房间码：<b id="roomCode">-----</b></div>
+  <div class="team-wrap">
+    <div class="team"><h4>A 队</h4><ul id="teamA"></ul></div>
+    <div class="team"><h4>B 队</h4><ul id="teamB"></ul></div>
+  </div>
+  <div class="team-pick">
+    <button class="btn" id="pickA">加入 A 队</button>
+    <button class="btn" id="pickB">加入 B 队</button>
+  </div>
+  <button class="btn gold" id="pickGun">去选枪</button>
+  <button class="btn gold" id="roomStart">开始开战</button>
+</div>
+
+<!-- ===== 选枪 ===== -->
+<div id="gunPage" class="page hidden">
+  <div class="page-head"><button class="back" data-back="roomPage">← 返回</button><h3>选择武器</h3></div>
+  <div class="gun-grid" id="gunGrid"></div>
+</div>
+
+<!-- ===== 世界聊天 ===== -->
+<div id="chatPage" class="page hidden">
+  <div class="page-head"><button class="back" data-back="menu">← 返回</button><h3>世界聊天</h3></div>
+  <div class="chat-log" id="chatLog"></div>
+  <div class="chat-bar">
+    <input id="chatInput" maxlength="60" placeholder="输入消息...">
+    <button class="btn gold" id="chatSend">发送</button>
+  </div>
+  <div class="tip">提示：世界聊天需要联机，请先创建/加入房间。</div>
+</div>
+
+<!-- ===== HUD ===== -->
+<div id="hud" class="hidden">
+  <div class="hud-top">
+    <div class="hp"><i id="hpBar"></i><span id="hpTxt">100</span></div>
+    <div class="killfeed" id="killfeed"></div>
+  </div>
+  <div class="cross" id="cross"></div>
+  <div class="scope" id="scope"></div>
+  <div class="hud-bottom">
+    <div class="ammo"><b id="ammoMag">30</b><span>/<span id="ammoRes">90
