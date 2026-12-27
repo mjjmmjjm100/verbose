@@ -61,4 +61,54 @@ button{font-family:inherit}
 #hud{position:absolute;inset:0;pointer-events:none;z-index:25}
 #topStats{position:absolute;left:10px;top:10px;display:flex;gap:6px;flex-wrap:wrap;max-width:60%}
 .statBox{background:rgba(8,10,14,.78);border:1px solid #2b3445;border-radius:5px;padding:5px 8px;font-size:12px}
-#weaponBox{position:absolute;right:10px;top:10px;background:rgba(8,10,
+#weaponBox{position:absolute;right:10px;top:10px;background:rgba(8,10,14,.8);border:1px solid #2b3445;border-radius:5px;padding:6px 9px;font-size:12px;text-align:right}
+#hpBox{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);width:210px;background:rgba(8,10,14,.8);border:1px solid #2b3445;border-radius:5px;padding:5px 8px;display:flex;align-items:center;gap:6px;font-size:12px}
+#hpBarWrap{flex:1;height:10px;background:#1f2937;border-radius:3px;overflow:hidden}
+#hpBar{height:100%;width:100%;background:linear-gradient(90deg,#ef4444,#f59e0b)}
+#crosshair{position:absolute;left:50%;top:50%;width:14px;height:14px;transform:translate(-50%,-50%)}
+#crosshair::before,#crosshair::after{content:'';position:absolute;background:#fff}
+#crosshair::before{left:6px;top:0;width:2px;height:14px}
+#crosshair::after{top:6px;left:0;height:2px;width:14px}
+#scopeMask{position:absolute;inset:0;background:radial-gradient(circle at center,transparent 26%,rgba(0,0,0,.93) 58%);display:none;pointer-events:none}
+#scopeMask.on{display:block}
+#killFeed{position:absolute;left:10px;top:56px;font-size:11px;color:#fde68a;line-height:1.45;max-width:200px}
+#reloadText{position:absolute;left:50%;top:58%;transform:translateX(-50%);font-size:12px;color:#fbbf24;text-shadow:0 1px 3px #000}
+#joyWrap{position:absolute;left:16px;bottom:20px;width:118px;height:118px;border-radius:50%;background:rgba(255,255,255,.1);border:2px solid rgba(255,255,255,.35);pointer-events:auto;touch-action:none}
+#joyStick{position:absolute;left:50%;top:50%;width:46px;height:46px;margin:-23px 0 0 -23px;border-radius:50%;background:rgba(255,255,255,.55);pointer-events:none}
+#rightBtns{position:absolute;right:12px;bottom:18px;display:grid;grid-template-columns:repeat(2,50px);gap:8px;pointer-events:auto}
+.rbtn{width:50px;height:50px;border-radius:50%;background:rgba(8,10,14,.7);border:2px solid rgba(255,255,255,.5);color:#fff;font-size:13px;display:flex;align-items:center;justify-content:center;pointer-events:auto}
+#fireBtn{background:rgba(220,38,38,.82)}
+#tankBtn{position:absolute;left:14px;bottom:150px;padding:8px 12px;border-radius:8px;background:rgba(180,140,60,.9);border:2px solid #fbbf24;color:#fff;font-size:12px;z-index:40;pointer-events:auto}
+#exitBtn{position:absolute;right:10px;top:50px;background:rgba(8,10,14,.7);border:1px solid #475569;border-radius:5px;color:#cbd5e1;font-size:11px;padding:4px 8px;pointer-events:auto}
+#chatBox{position:absolute;left:10px;bottom:150px;width:215px;z-index:35;background:rgba(8,10,14,.86);border:1px solid #2b3445;border-radius:6px;padding:7px;display:flex;flex-direction:column;gap:5px;pointer-events:auto}
+#chatLog{max-height:90px;overflow:auto;font-size:10px;color:#cbd5e1;line-height:1.45}
+.chatRow{display:flex;gap:4px}
+#chatInput{flex:1;font-size:11px;padding:5px;border-radius:4px;border:1px solid #475569;background:#0f172a;color:#fff}
+#chatSendBtn{font-size:11px;padding:5px 7px;border:none;border-radius:4px;background:#2563eb;color:#fff}
+#toast{position:fixed;left:50%;top:14%;transform:translateX(-50%);background:rgba(0,0,0,.88);border:1px solid #f59e0b;color:#fde68a;padding:9px 14px;border-radius:6px;z-index:90;font-size:12px;max-width:86%;text-align:center}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.8);z-index:95;display:flex;align-items:center;justify-content:center;padding:18px}
+.modalBox{background:#111827;border:2px solid #f59e0b;border-radius:8px;padding:16px;max-width:350px;width:100%;line-height:1.65;font-size:13px}
+.modalBox h3{color:#fbbf24;margin-bottom:6px}
+.modalBox button{margin-top:12px;width:100%;padding:10px;background:#dc2626;border:none;border-radius:6px;color:#fff;font-weight:bold}
+#alert911{position:fixed;inset:0;z-index:99;background:rgba(127,29,29,.94);display:flex;align-items:center;justify-content:center;text-align:center;padding:20px;font-size:19px;font-weight:bold;color:#fef08a}
+#idleWarn{position:fixed;top:22%;left:50%;transform:translateX(-50%);background:rgba(127,29,29,.95);border:2px solid #ef4444;color:#fecaca;padding:10px 14px;border-radius:6px;z-index:110;font-size:13px;text-align:center;max-width:86%}
+#sleepTip,#deathOverlay{position:fixed;inset:0;z-index:96;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.72);font-size:16px;font-weight:bold;color:#fde68a;text-align:center;padding:20px}
+#deathOverlay{background:rgba(60,0,0,.55);color:#fecaca;font-size:17px}
+@media(max-width:760px){
+#menu{flex-direction:column}
+#menuLeft{width:100%;min-width:0;border-right:none;border-bottom:2px solid #333;padding:14px;flex-direction:row;flex-wrap:wrap;align-items:center;gap:8px}
+#logo{font-size:26px;width:100%;margin:0}
+#userCard{flex:1;min-width:150px}
+#announce{display:none}
+#menuRight{max-width:100%;padding:14px}
+}
+</style>
+</head>
+<body>
+<div id="app">
+<canvas id="gameCanvas"></canvas>
+<div id="menu">
+<div id="menuLeft">
+<div id="logo">SandPvP</div>
+<div id="userCard"><div id="avatar">👤</div><div id="userInfo"><b id="uName">访客001</b><span>Lv.3 · 8/20</span></div></div>
+<div id="announce"><h4>📢 公告</h4><div>1. 红蓝队坦克大战<br>2. 单机打人
