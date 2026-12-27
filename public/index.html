@@ -2,138 +2,63 @@
 <html lang="zh-CN">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<meta name="theme-color" content="#0a0a0c">
-<title>SandPvP - 3D 沙盒对战</title>
-<link rel="stylesheet" href="./css/ui.css">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>SandPvP</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;user-select:none;-webkit-user-select:none}
+html,body{width:100%;height:100%;overflow:hidden;background:#07090c;color:#fff;font-family:sans-serif;touch-action:none}
+canvas{display:block}
+.hidden{display:none!important}
+button{font-family:inherit}
+#app{position:fixed;inset:0}
+#gameCanvas{position:absolute;inset:0;width:100%;height:100%}
+#menu{position:absolute;inset:0;z-index:60;display:flex;background:linear-gradient(120deg,rgba(6,8,12,.97) 0%,rgba(12,17,25,.9) 55%,rgba(20,26,36,.82) 100%);overflow:auto}
+#menuLeft{width:38%;min-width:210px;padding:26px 18px;display:flex;flex-direction:column;gap:12px;border-right:2px solid #d1d5db}
+#logo{font-size:clamp(28px,6vw,42px);font-weight:900;letter-spacing:2px;text-shadow:2px 2px 0 #000}
+#userCard{display:flex;align-items:center;gap:10px;background:rgba(8,10,14,.85);border:1px solid #2b3445;padding:8px 10px;border-radius:6px}
+#avatar{width:36px;height:36px;border-radius:50%;background:linear-gradient(135deg,#60a5fa,#2563eb);display:flex;align-items:center;justify-content:center}
+#userInfo{font-size:12px;line-height:1.4}
+#userInfo b{display:block;font-size:14px}
+#announce{width:100%;max-width:260px;background:rgba(8,10,14,.85);border:1px solid #2b3445;border-radius:6px;padding:10px;font-size:11px;line-height:1.6;color:#cbd5e1}
+#announce h4{color:#fbbf24;font-size:13px;margin-bottom:5px}
+#menuRight{flex:1;padding:22px;display:flex;flex-direction:column;gap:12px;max-width:520px}
+#menuHead{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #2b3445;padding-bottom:8px;font-weight:bold}
+#menuHead span{font-size:12px;color:#94a3b8;font-weight:normal}
+.menuLabel{font-size:12px;color:#fbbf24;margin-top:4px}
+.row{display:flex;flex-wrap:wrap;gap:8px}
+.mapBtn,.clsBtn,.wepBtn{background:#11161f;border:2px solid #2b3445;border-radius:6px;padding:8px 10px;color:#fff;font-size:12px;cursor:pointer}
+.mapBtn.active,.clsBtn.active,.wepBtn.active{border-color:#f59e0b;background:#1b2230}
+.actionBtn{display:flex;align-items:center;gap:10px;width:100%;background:#11161f;border:1px solid #2b3445;border-radius:6px;padding:11px 12px;color:#fff;font-size:14px;text-align:left;cursor:pointer}
+.actionBtn:hover,.actionBtn:active{border-color:#f59e0b;background:#1b2230}
+.actionBtn small{display:block;color:#94a3b8;font-size:11px;margin-top:2px}
+.qqBtn{background:#1a1414;border:1px solid #5c2626;border-radius:6px;padding:8px 10px;color:#fca5a5;font-size:12px;cursor:pointer}
 
-<script>
-(function(){
-  function showErr(msg){
-    var bar=document.getElementById('errbar');
-    if(!bar){bar=document.createElement('div');bar.id='errbar';bar.className='errbar';
-      bar.onclick=function(){bar.style.display='none';};
-      if(document.body)document.body.appendChild(bar);
-      else document.addEventListener('DOMContentLoaded',function(){document.body.appendChild(bar);});}
-    bar.textContent='⚠ '+msg+'（点此关闭）';bar.style.display='block';
-  }
-  window.__showErr=showErr;
-  window.onerror=function(msg,src,line,col){showErr('脚本错误: '+msg+' @'+(line||'?')+':'+(col||'?'));return false;};
-  window.addEventListener('unhandledrejection',function(e){
-    showErr('异步错误: '+(e.reason&&e.reason.message?e.reason.message:e.reason));});
-})();
-</script>
+/* 房间等待菜单 */
+#roomLobby{position:absolute;inset:0;z-index:58;background:rgba(5,7,11,.94);display:flex;align-items:center;justify-content:center;padding:16px}
+.lobbyBox{width:min(460px,96%);background:#0d121a;border:2px solid #2b3445;border-radius:10px;padding:16px;display:flex;flex-direction:column;gap:10px}
+.lobbyHead{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #2b3445;padding-bottom:8px}
+.lobbyHead b{font-size:15px;color:#fbbf24}
+.lobbyCodeBox{text-align:center;background:#11161f;border:1px dashed #f59e0b;border-radius:8px;padding:10px}
+.lobbyCodeBox small{display:block;color:#94a3b8;font-size:11px}
+.lobbyCodeBox b{font-size:26px;letter-spacing:5px;color:#fbbf24}
+#lobbyStatus{font-size:12px;color:#93c5fd;text-align:center;min-height:16px}
+#lobbyPlayers{display:flex;flex-direction:column;gap:6px}
+.lobbySlot{display:flex;justify-content:space-between;align-items:center;background:#11161f;border:1px solid #2b3445;border-radius:6px;padding:8px 10px;font-size:12px}
+.lobbySlot.empty{color:#64748b;border-style:dashed}
+.lobbySlot .tag{font-size:10px;padding:2px 6px;border-radius:4px;background:#1e293b;color:#cbd5e1}
+.lobbySlot .tag.red{background:#7f1d1d;color:#fecaca}
+.lobbySlot .tag.blue{background:#1e3a8a;color:#bfdbfe}
+.teamRow{display:flex;gap:8px}
+.teamBtn{flex:1;padding:9px;background:#11161f;border:2px solid #2b3445;border-radius:6px;color:#fff;font-size:12px;cursor:pointer}
+.teamBtn.activeRed{border-color:#ef4444;background:#3b1111}
+.teamBtn.activeBlue{border-color:#3b82f6;background:#0f1d3a}
+.lobbyBtns{display:flex;gap:8px}
+.lobbyBtns button{flex:1;padding:10px;border-radius:6px;border:none;font-weight:bold;font-size:13px;cursor:pointer}
+#lobbyWeaponBtn{background:#1e293b;color:#fff;border:1px solid #475569}
+#lobbyStartBtn{background:#f59e0b;color:#111}
+#lobbyLeaveBtn{background:#1f2937;color:#cbd5e1;border:1px solid #475569;padding:5px 10px;font-size:11px;border-radius:5px}
 
-<script type="importmap">
-{
-  "imports": {
-    "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
-    "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/",
-    "@supabase/supabase-js": "https://esm.sh/@supabase/supabase-js@2"
-  }
-}
-</script>
-</head>
-<body>
-
-<canvas id="game"></canvas>
-<div id="errbar" class="errbar"></div>
-
-<!-- ===== 主菜单 ===== -->
-<div id="menu" class="menu-root">
-  <div class="left-col">
-    <div class="user-card">
-      <div class="avatar" id="uAvatar">🪖</div>
-      <div class="uinfo">
-        <div class="uname" id="uName">访客001</div>
-        <div class="ulv">Lv.3 <span class="expbar"><i id="uExp"></i></span> 8/20</div>
-      </div>
-    </div>
-    <div class="notice">
-      <div class="notice-t">📢 公告栏</div>
-      <div class="notice-b" id="noticeBody">
-        · 单机/人机模式不消耗联机额度<br>
-        · 联机走 Supabase 免费额度，别乱刷<br>
-        · 站着不动会被请离联机模式<br>
-        · 官方服务器空闲自动休眠
-      </div>
-    </div>
-  </div>
-
-  <div class="panel">
-    <div class="panel-title">SAND <span>PVP</span></div>
-    <button class="btn gold" id="btnStart">开始游戏</button>
-    <button class="btn" id="btnWorldChat">世界聊天</button>
-    <button class="btn dim" id="btnQQ">QQ 邮箱注册 / 登录</button>
-    <div class="panel-foot">v1.0.0 · 访客模式</div>
-  </div>
-</div>
-
-<!-- ===== 选地图 ===== -->
-<div id="mapPage" class="page hidden">
-  <div class="page-head"><button class="back" data-back="menu">← 返回</button><h3>选择地图</h3></div>
-  <div class="map-grid" id="mapGrid"></div>
-</div>
-
-<!-- ===== 选模式 ===== -->
-<div id="modePage" class="page hidden">
-  <div class="page-head"><button class="back" data-back="mapPage">← 返回</button><h3>选择模式</h3></div>
-  <div class="mode-list">
-    <button class="btn gold" id="mSolo">单机练习（本地人机）</button>
-    <button class="btn" id="mRange">靶场训练（单机）</button>
-    <button class="btn" id="mCreate">创建房间</button>
-    <button class="btn" id="mJoin">加入房间</button>
-    <button class="btn dim" id="mOfficial">官方服务器（自由房间）</button>
-  </div>
-</div>
-
-<!-- ===== 加入房间 ===== -->
-<div id="joinPage" class="page hidden">
-  <div class="page-head"><button class="back" data-back="modePage">← 返回</button><h3>加入房间</h3></div>
-  <input class="code-input" id="joinCode" maxlength="5" placeholder="输入5位房间码">
-  <button class="btn gold" id="joinGo">进入房间</button>
-</div>
-
-<!-- ===== 房间等待 ===== -->
-<div id="roomPage" class="page hidden">
-  <div class="page-head"><button class="back" id="roomLeave">← 离开</button><h3>房间等待</h3></div>
-  <div class="room-code">房间码：<b id="roomCode">-----</b></div>
-  <div class="team-wrap">
-    <div class="team"><h4>A 队</h4><ul id="teamA"></ul></div>
-    <div class="team"><h4>B 队</h4><ul id="teamB"></ul></div>
-  </div>
-  <div class="team-pick">
-    <button class="btn" id="pickA">加入 A 队</button>
-    <button class="btn" id="pickB">加入 B 队</button>
-  </div>
-  <button class="btn gold" id="pickGun">去选枪</button>
-  <button class="btn gold" id="roomStart">开始开战</button>
-</div>
-
-<!-- ===== 选枪 ===== -->
-<div id="gunPage" class="page hidden">
-  <div class="page-head"><button class="back" data-back="roomPage">← 返回</button><h3>选择武器</h3></div>
-  <div class="gun-grid" id="gunGrid"></div>
-</div>
-
-<!-- ===== 世界聊天 ===== -->
-<div id="chatPage" class="page hidden">
-  <div class="page-head"><button class="back" data-back="menu">← 返回</button><h3>世界聊天</h3></div>
-  <div class="chat-log" id="chatLog"></div>
-  <div class="chat-bar">
-    <input id="chatInput" maxlength="60" placeholder="输入消息...">
-    <button class="btn gold" id="chatSend">发送</button>
-  </div>
-  <div class="tip">提示：世界聊天需要联机，请先创建/加入房间。</div>
-</div>
-
-<!-- ===== HUD ===== -->
-<div id="hud" class="hidden">
-  <div class="hud-top">
-    <div class="hp"><i id="hpBar"></i><span id="hpTxt">100</span></div>
-    <div class="killfeed" id="killfeed"></div>
-  </div>
-  <div class="cross" id="cross"></div>
-  <div class="scope" id="scope"></div>
-  <div class="hud-bottom">
-    <div class="ammo"><b id="ammoMag">30</b><span>/<span id="ammoRes">90
+#hud{position:absolute;inset:0;pointer-events:none;z-index:25}
+#topStats{position:absolute;left:10px;top:10px;display:flex;gap:6px;flex-wrap:wrap;max-width:60%}
+.statBox{background:rgba(8,10,14,.78);border:1px solid #2b3445;border-radius:5px;padding:5px 8px;font-size:12px}
+#weaponBox{position:absolute;right:10px;top:10px;background:rgba(8,10,
