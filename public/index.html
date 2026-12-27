@@ -1,118 +1,111 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>SandPvP</title>
-<style>
-*{margin:0;padding:0;box-sizing:border-box;user-select:none;-webkit-user-select:none}
-html,body{width:100%;height:100%;overflow:hidden;background:#07090c;color:#fff;font-family:sans-serif;touch-action:none}
-canvas{display:block}
-.hidden{display:none!important}
-button{font-family:inherit}
-#app{position:fixed;inset:0}
-#gameCanvas{position:absolute;inset:0;width:100%;height:100%}
-#menu{position:absolute;inset:0;z-index:60;display:flex;background:linear-gradient(120deg,rgba(6,8,12,.97) 0%,rgba(12,17,25,.9) 55%,rgba(20,26,36,.82) 100%);overflow:auto}
-#menuLeft{width:38%;min-width:210px;padding:26px 18px;display:flex;flex-direction:column;gap:12px;border-right:2px solid #d1d5db}
-#logo{font-size:clamp(28px,6vw,42px);font-weight:900;letter-spacing:2px;text-shadow:2px 2px 0 #000}
-#userCard{display:flex;align-items:center;gap:10px;background:rgba(8,10,14,.85);border:1px solid #2b3445;padding:8px 10px;border-radius:6px}
-#avatar{width:36px;height:36px;border-radius:50%;background:linear-gradient(135deg,#60a5fa,#2563eb);display:flex;align-items:center;justify-content:center}
-#userInfo{font-size:12px;line-height:1.4}
-#userInfo b{display:block;font-size:14px}
-#announce{width:100%;max-width:260px;background:rgba(8,10,14,.85);border:1px solid #2b3445;border-radius:6px;padding:10px;font-size:11px;line-height:1.6;color:#cbd5e1}
-#announce h4{color:#fbbf24;font-size:13px;margin-bottom:5px}
-#menuRight{flex:1;padding:22px;display:flex;flex-direction:column;gap:12px;max-width:520px}
-#menuHead{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #2b3445;padding-bottom:8px;font-weight:bold}
-#menuHead span{font-size:12px;color:#94a3b8;font-weight:normal}
-.menuLabel{font-size:12px;color:#fbbf24;margin-top:4px}
-.row{display:flex;flex-wrap:wrap;gap:8px}
-.mapBtn,.clsBtn,.wepBtn{background:#11161f;border:2px solid #2b3445;border-radius:6px;padding:8px 10px;color:#fff;font-size:12px;cursor:pointer}
-.mapBtn.active,.clsBtn.active,.wepBtn.active{border-color:#f59e0b;background:#1b2230}
-.actionBtn{display:flex;align-items:center;gap:10px;width:100%;background:#11161f;border:1px solid #2b3445;border-radius:6px;padding:11px 12px;color:#fff;font-size:14px;text-align:left;cursor:pointer}
-.actionBtn:hover,.actionBtn:active{border-color:#f59e0b;background:#1b2230}
-.actionBtn small{display:block;color:#94a3b8;font-size:11px;margin-top:2px}
-.qqBtn{background:#1a1414;border:1px solid #5c2626;border-radius:6px;padding:8px 10px;color:#fca5a5;font-size:12px;cursor:pointer}
-
-/* 房间等待菜单 */
-#roomLobby{position:absolute;inset:0;z-index:58;background:rgba(5,7,11,.94);display:flex;align-items:center;justify-content:center;padding:16px}
-.lobbyBox{width:min(460px,96%);background:#0d121a;border:2px solid #2b3445;border-radius:10px;padding:16px;display:flex;flex-direction:column;gap:10px}
-.lobbyHead{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #2b3445;padding-bottom:8px}
-.lobbyHead b{font-size:15px;color:#fbbf24}
-.lobbyCodeBox{text-align:center;background:#11161f;border:1px dashed #f59e0b;border-radius:8px;padding:10px}
-.lobbyCodeBox small{display:block;color:#94a3b8;font-size:11px}
-.lobbyCodeBox b{font-size:26px;letter-spacing:5px;color:#fbbf24}
-#lobbyStatus{font-size:12px;color:#93c5fd;text-align:center;min-height:16px}
-#lobbyPlayers{display:flex;flex-direction:column;gap:6px}
-.lobbySlot{display:flex;justify-content:space-between;align-items:center;background:#11161f;border:1px solid #2b3445;border-radius:6px;padding:8px 10px;font-size:12px}
-.lobbySlot.empty{color:#64748b;border-style:dashed}
-.lobbySlot .tag{font-size:10px;padding:2px 6px;border-radius:4px;background:#1e293b;color:#cbd5e1}
-.lobbySlot .tag.red{background:#7f1d1d;color:#fecaca}
-.lobbySlot .tag.blue{background:#1e3a8a;color:#bfdbfe}
-.teamRow{display:flex;gap:8px}
-.teamBtn{flex:1;padding:9px;background:#11161f;border:2px solid #2b3445;border-radius:6px;color:#fff;font-size:12px;cursor:pointer}
-.teamBtn.activeRed{border-color:#ef4444;background:#3b1111}
-.teamBtn.activeBlue{border-color:#3b82f6;background:#0f1d3a}
-.lobbyBtns{display:flex;gap:8px}
-.lobbyBtns button{flex:1;padding:10px;border-radius:6px;border:none;font-weight:bold;font-size:13px;cursor:pointer}
-#lobbyWeaponBtn{background:#1e293b;color:#fff;border:1px solid #475569}
-#lobbyStartBtn{background:#f59e0b;color:#111}
-#lobbyLeaveBtn{background:#1f2937;color:#cbd5e1;border:1px solid #475569;padding:5px 10px;font-size:11px;border-radius:5px}
-
-#hud{position:absolute;inset:0;pointer-events:none;z-index:25}
-#topStats{position:absolute;left:10px;top:10px;display:flex;gap:6px;flex-wrap:wrap;max-width:60%}
-.statBox{background:rgba(8,10,14,.78);border:1px solid #2b3445;border-radius:5px;padding:5px 8px;font-size:12px}
-#weaponBox{position:absolute;right:10px;top:10px;background:rgba(8,10,14,.8);border:1px solid #2b3445;border-radius:5px;padding:6px 9px;font-size:12px;text-align:right}
-#hpBox{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);width:210px;background:rgba(8,10,14,.8);border:1px solid #2b3445;border-radius:5px;padding:5px 8px;display:flex;align-items:center;gap:6px;font-size:12px}
-#hpBarWrap{flex:1;height:10px;background:#1f2937;border-radius:3px;overflow:hidden}
-#hpBar{height:100%;width:100%;background:linear-gradient(90deg,#ef4444,#f59e0b)}
-#crosshair{position:absolute;left:50%;top:50%;width:14px;height:14px;transform:translate(-50%,-50%)}
-#crosshair::before,#crosshair::after{content:'';position:absolute;background:#fff}
-#crosshair::before{left:6px;top:0;width:2px;height:14px}
-#crosshair::after{top:6px;left:0;height:2px;width:14px}
-#scopeMask{position:absolute;inset:0;background:radial-gradient(circle at center,transparent 26%,rgba(0,0,0,.93) 58%);display:none;pointer-events:none}
-#scopeMask.on{display:block}
-#killFeed{position:absolute;left:10px;top:56px;font-size:11px;color:#fde68a;line-height:1.45;max-width:200px}
-#reloadText{position:absolute;left:50%;top:58%;transform:translateX(-50%);font-size:12px;color:#fbbf24;text-shadow:0 1px 3px #000}
-#joyWrap{position:absolute;left:16px;bottom:20px;width:118px;height:118px;border-radius:50%;background:rgba(255,255,255,.1);border:2px solid rgba(255,255,255,.35);pointer-events:auto;touch-action:none}
-#joyStick{position:absolute;left:50%;top:50%;width:46px;height:46px;margin:-23px 0 0 -23px;border-radius:50%;background:rgba(255,255,255,.55);pointer-events:none}
-#rightBtns{position:absolute;right:12px;bottom:18px;display:grid;grid-template-columns:repeat(2,50px);gap:8px;pointer-events:auto}
-.rbtn{width:50px;height:50px;border-radius:50%;background:rgba(8,10,14,.7);border:2px solid rgba(255,255,255,.5);color:#fff;font-size:13px;display:flex;align-items:center;justify-content:center;pointer-events:auto}
-#fireBtn{background:rgba(220,38,38,.82)}
-#tankBtn{position:absolute;left:14px;bottom:150px;padding:8px 12px;border-radius:8px;background:rgba(180,140,60,.9);border:2px solid #fbbf24;color:#fff;font-size:12px;z-index:40;pointer-events:auto}
-#exitBtn{position:absolute;right:10px;top:50px;background:rgba(8,10,14,.7);border:1px solid #475569;border-radius:5px;color:#cbd5e1;font-size:11px;padding:4px 8px;pointer-events:auto}
-#chatBox{position:absolute;left:10px;bottom:150px;width:215px;z-index:35;background:rgba(8,10,14,.86);border:1px solid #2b3445;border-radius:6px;padding:7px;display:flex;flex-direction:column;gap:5px;pointer-events:auto}
-#chatLog{max-height:90px;overflow:auto;font-size:10px;color:#cbd5e1;line-height:1.45}
-.chatRow{display:flex;gap:4px}
-#chatInput{flex:1;font-size:11px;padding:5px;border-radius:4px;border:1px solid #475569;background:#0f172a;color:#fff}
-#chatSendBtn{font-size:11px;padding:5px 7px;border:none;border-radius:4px;background:#2563eb;color:#fff}
-#toast{position:fixed;left:50%;top:14%;transform:translateX(-50%);background:rgba(0,0,0,.88);border:1px solid #f59e0b;color:#fde68a;padding:9px 14px;border-radius:6px;z-index:90;font-size:12px;max-width:86%;text-align:center}
-.modal{position:fixed;inset:0;background:rgba(0,0,0,.8);z-index:95;display:flex;align-items:center;justify-content:center;padding:18px}
-.modalBox{background:#111827;border:2px solid #f59e0b;border-radius:8px;padding:16px;max-width:350px;width:100%;line-height:1.65;font-size:13px}
-.modalBox h3{color:#fbbf24;margin-bottom:6px}
-.modalBox button{margin-top:12px;width:100%;padding:10px;background:#dc2626;border:none;border-radius:6px;color:#fff;font-weight:bold}
-#alert911{position:fixed;inset:0;z-index:99;background:rgba(127,29,29,.94);display:flex;align-items:center;justify-content:center;text-align:center;padding:20px;font-size:19px;font-weight:bold;color:#fef08a}
-#idleWarn{position:fixed;top:22%;left:50%;transform:translateX(-50%);background:rgba(127,29,29,.95);border:2px solid #ef4444;color:#fecaca;padding:10px 14px;border-radius:6px;z-index:110;font-size:13px;text-align:center;max-width:86%}
-#sleepTip,#deathOverlay{position:fixed;inset:0;z-index:96;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.72);font-size:16px;font-weight:bold;color:#fde68a;text-align:center;padding:20px}
-#deathOverlay{background:rgba(60,0,0,.55);color:#fecaca;font-size:17px}
-@media(max-width:760px){
-#menu{flex-direction:column}
-#menuLeft{width:100%;min-width:0;border-right:none;border-bottom:2px solid #333;padding:14px;flex-direction:row;flex-wrap:wrap;align-items:center;gap:8px}
-#logo{font-size:26px;width:100%;margin:0}
-#userCard{flex:1;min-width:150px}
-#announce{display:none}
-#menuRight{max-width:100%;padding:14px}
-}
-</style>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>SandPvP</title>
+    <link rel="stylesheet" href="style.css">
 </head>
 <body>
+
 <div id="app">
-<canvas id="gameCanvas"></canvas>
-<div id="menu">
-<div id="menuLeft">
-<div id="logo">SandPvP</div>
-<div id="userCard"><div id="avatar">👤</div><div id="userInfo"><b id="uName">访客001</b><span>Lv.3 · 8/20</span></div></div>
-<div id="announce"><h4>📢 公告</h4><div>1. 红蓝队坦克大战<br>2. 单机打人
-<style>
-#menu{display:flex!important;flex-direction:column!important;flex-wrap:nowrap!important;overflow:auto!important;height:100vh!important}
-#menuLeft,#mL,#menuRight,#mR{width:100%!important;min-width:0!important;max-width:100%!important;border-right:none!important;display:flex!important;flex-direction:column!important}
-</style>
+    <canvas id="gameCanvas"></canvas>
+
+    <!-- 主菜单 -->
+    <div id="menu">
+        <div id="menuLeft">
+            <div id="logo">SandPvP</div>
+            <div id="userCard">
+                <div id="avatar">👤</div>
+                <div id="userInfo"><b id="uName">访客001</b><span>Lv.3 · 8/20</span></div>
+            </div>
+            <div id="announce">
+                <h4>📢 公告</h4>
+                <div>1. 红蓝队坦克大战<br>2. 单机打人好玩<br>3. 祝游戏愉快！</div>
+            </div>
+        </div>
+        <div id="menuRight">
+            <div id="menuHead"><span>选择模式</span><span>v1.0.4</span></div>
+            <div class="menuLabel">地图选择</div>
+            <div class="row">
+                <button class="mapBtn active">沙漠废墟</button>
+                <button class="mapBtn">红蓝基地</button>
+            </div>
+            <div class="menuLabel">游戏模式</div>
+            <div class="row">
+                <button class="clsBtn active">团队竞技</button>
+                <button class="clsBtn">坦克大战</button>
+            </div>
+            <div class="menuLabel">武器选择</div>
+            <div class="row">
+                <button class="wepBtn active">突击步枪</button>
+                <button class="wepBtn">狙击枪</button>
+                <button class="wepBtn">散弹枪</button>
+            </div>
+            <button class="actionBtn" id="startGameBtn">
+                <div>▶️ 开始游戏<small>进入战场，体验红蓝对抗</small></div>
+            </button>
+            <button class="actionBtn" id="joinRoomBtn">
+                <div>🔗 加入房间<small>输入房间号与好友联机</small></div>
+            </button>
+        </div>
+    </div>
+
+    <!-- 房间等待菜单 -->
+    <div id="roomLobby" class="hidden">
+        <div class="lobbyBox">
+            <div class="lobbyHead"><b>房间大厅</b><button id="lobbyLeaveBtn">离开</button></div>
+            <div class="lobbyCodeBox"><small>房间号</small><b>8848</b></div>
+            <div id="lobbyStatus">等待玩家加入...</div>
+            <div id="lobbyPlayers">
+                <div class="lobbySlot"><span>访客001 (你)</span><span class="tag red">红队</span></div>
+                <div class="lobbySlot empty"><span>空位</span><span class="tag blue">蓝队</span></div>
+            </div>
+            <div class="teamRow">
+                <button class="teamBtn activeRed">红队</button>
+                <button class="teamBtn">蓝队</button>
+            </div>
+            <div class="lobbyBtns">
+                <button id="lobbyWeaponBtn">切换武器</button>
+                <button id="lobbyStartBtn">开始匹配</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 游戏 HUD -->
+    <div id="hud" class="hidden">
+        <div id="topStats">
+            <div class="statBox">击杀: <span id="killCount">0</span></div>
+            <div class="statBox">死亡: <span id="deathCount">0</span></div>
+        </div>
+        <div id="weaponBox">突击步枪<br><span id="ammoCount">30</span>/90</div>
+        <div id="hpBox">
+            <span>HP</span>
+            <div id="hpBarWrap"><div id="hpBar"></div></div>
+            <span id="hpText">100</span>
+        </div>
+        <div id="crosshair"></div>
+        <div id="scopeMask"></div>
+        <div id="killFeed"></div>
+        <div id="reloadText" class="hidden">换弹中...</div>
+        
+        <!-- 虚拟摇杆 -->
+        <div id="joyWrap"><div id="joyStick"></div></div>
+        
+        <!-- 右侧按钮 -->
+        <div id="rightBtns">
+            <button class="rbtn" id="jumpBtn">跳</button>
+            <button class="rbtn" id="reloadBtn">换弹</button>
+            <button class="rbtn" id="scopeBtn">开镜</button>
+            <button class="rbtn" id="fireBtn">开火</button>
+        </div>
+        
+        <button id="tankBtn">🚗 上坦克</button>
+        <button id="exitBtn">退出</button>
+    </div>
+</div>
+
+<!-- 引入游戏逻辑 -->
+<script src="game.js"></script>
+</body>
+</html>
