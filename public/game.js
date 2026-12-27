@@ -1,172 +1,96 @@
-// game.js
+let scene,camera,renderer,clock;
 
-// 1. 获取核心 DOM 元素
-const menu = document.getElementById('menu');
-const roomLobby = document.getElementById('roomLobby');
-const hud = document.getElementById('hud');
-const canvas = document.getElementById('gameCanvas');
-const ctx = canvas.getContext('2d');
+window.me={
+  name:"",team:"red",cls:"infantry",
+  x:-15,z:0,yaw:0,pitch:0,
+  hp:100,alive:true,inTank:null,fireCooldown:0
+};
+window.connected=false;
+window.weaponIndex=0;
+window.lobbyClass="infantry";
+window.respawnClass="infantry";
 
-// 2. 获取所有按钮
-const startGameBtn = document.getElementById('startGameBtn');
-const createRoomBtn = document.getElementById('createRoomBtn'); // 新增的创建房间
-const joinRoomBtn = document.getElementById('joinRoomBtn');
-const exitBtn = document.getElementById('exitBtn');
-const lobbyLeaveBtn = document.getElementById('lobbyLeaveBtn');
+loadScript(["https://cdn.jsdelivr.net/npm/three@0.150.1/build/three.min.js"],()=>{
+  if(!window.THREE){
+    document.getElementById("statusMsg").textContent="Three.js加载失败";return;
+  }
+  loadScript(["https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"],()=>{
+    if(!window.supabase){
+      document.getElementById("statusMsg").textContent="Supabase加载失败";return;
+    }
+    initGame();
+  },msg=>document.getElementById("statusMsg").textContent=msg);
+},msg=>document.getElementById("statusMsg").textContent=msg);
 
-// 3. 获取虚拟按键元素
-const joyWrap = document.getElementById('joyWrap');
-const joyStick = document.getElementById('joyStick');
-const fireBtn = document.getElementById('fireBtn');
-const jumpBtn = document.getElementById('jumpBtn');
+function initGame(){
+  scene=new THREE.Scene();window.scene=scene;
+  scene.background=new THREE.Color(0xd8c79a);
+  scene.fog=new THREE.Fog(0xd8c79a,50,140);
 
-// 4. 初始化 Canvas 尺寸
-function resizeCanvas() {
-    canvas.width = window.innerWidth;
-    canvas.height = window.innerHeight;
-}
-window.addEventListener('resize', resizeCanvas);
-resizeCanvas();
+  camera=new THREE.PerspectiveCamera(75,innerWidth/innerHeight,.1,300);
+  camera.rotation.order="YXZ";window.camera=camera;
 
-// 5. 游戏全局状态
-let gameState = 'menu'; // 当前状态: menu(菜单), lobby(大厅), playing(游戏中)
-let player = { x: window.innerWidth/2, y: window.innerHeight/2, speed: 6, color: '#3b82f6' };
+  renderer=new THREE.WebGLRenderer({antialias:true});
+  renderer.setSize(innerWidth,innerHeight);
+  renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+  document.body.appendChild(renderer.domElement);
+  window.renderer=renderer;
 
-// ==========================================
-// 界面与按钮逻辑 (完美隔离单机与联机)
-// ==========================================
+  clock=new THREE.Clock();window.clock=clock;
+  scene.add(new THREE.HemisphereLight(0xffffff,0x666666,0.9));
+  const dir=new THREE.DirectionalLight(0xffffff,0.8);
+  dir.position.set(20,40,10);scene.add(dir);
 
-// 【单机模式】：纯本地运行，绝对不碰后端，0 消耗
-startGameBtn.addEventListener('click', () => {
-    console.log("启动单机模式... (无网络请求)");
-    menu.classList.add('hidden');
-    hud.classList.remove('hidden');
-    gameState = 'playing';
-});
+  const ground=new THREE.Mesh(new THREE.PlaneGeometry(120,120),new THREE.MeshLambertMaterial({color:0xbfa365}));
+  ground.rotation.x=-Math.PI/2;scene.add(ground);
 
-// 【联机模式 - 创建房间】：只有点击这里，才去连接后端
-createRoomBtn.addEventListener('click', () => {
-    console.log("点击创建房间，准备连接后端服务器...");
-    // 模拟生成一个 4 位数房间号
-    const fakeRoomId = Math.floor(1000 + Math.random() * 9000); 
-    const roomCodeElement = document.querySelector('.lobbyCodeBox b');
-    if(roomCodeElement) roomCodeElement.innerText = fakeRoomId;
-    
-    menu.classList.add('hidden');
-    roomLobby.classList.remove('hidden');
-    gameState = 'lobby';
-});
+  const redBase=new THREE.Mesh(new THREE.PlaneGeometry(8,8),new THREE.MeshBasicMaterial({color:0x991b1b}));
+  redBase.rotation.x=-Math.PI/2;redBase.position.set(-15,.02,0);scene.add(redBase);
 
-// 【联机模式 - 加入房间】
-joinRoomBtn.addEventListener('click', () => {
-    console.log("点击加入房间，准备连接后端服务器...");
-    menu.classList.add('hidden');
-    roomLobby.classList.remove('hidden');
-    gameState = 'lobby';
-});
+  const blueBase=new THREE.Mesh(new THREE.PlaneGeometry(8,8),new THREE.MeshBasicMaterial({color:0x1d4ed8}));
+  blueBase.rotation.x=-Math.PI/2;blueBase.position.set(15,.02,0);scene.add(blueBase);
 
-// 离开大厅返回主菜单
-lobbyLeaveBtn.addEventListener('click', () => {
-    roomLobby.classList.add('hidden');
-    menu.classList.remove('hidden');
-    gameState = 'menu';
-});
+  const wallMat=new THREE.MeshLambertMaterial({color:0x6b7280});
+  [[0,1,-10,8,2,1],[0,1,10,8,2,1],[-8,1,0,1,2,8],[8,1,0,1,2,8],[0,1,0,4,2,4]].forEach(([x,y,z,w,h,d])=>{
+    const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),wallMat);
+    m.position.set(x,y,z);scene.add(m);
+  })
 
-// 游戏中退出返回主菜单
-exitBtn.addEventListener('click', () => {
-    hud.classList.add('hidden');
-    menu.classList.remove('hidden');
-    gameState = 'menu';
-});
-
-
-// ==========================================
-// 虚拟摇杆与按键控制逻辑 (修复点不动的问题)
-// ==========================================
-
-let joyActive = false;
-let joyVector = { x: 0, y: 0 }; // 摇杆方向向量 (-1 到 1)
-
-// 摇杆触摸开始
-joyWrap.addEventListener('touchstart', (e) => {
-    joyActive = true;
-    handleJoyMove(e);
-}, { passive: false });
-
-// 摇杆触摸滑动
-joyWrap.addEventListener('touchmove', (e) => {
-    if (joyActive) handleJoyMove(e);
-}, { passive: false });
-
-// 摇杆触摸结束 (松开手指)
-joyWrap.addEventListener('touchend', () => {
-    joyActive = false;
-    joyVector = { x: 0, y: 0 };
-    joyStick.style.transform = `translate(0px, 0px)`; // 摇杆回弹到中心
-});
-
-// 处理摇杆滑动的数学计算
-function handleJoyMove(e) {
-    e.preventDefault(); // 防止手机屏幕跟着滑动
-    const rect = joyWrap.getBoundingClientRect();
-    const centerX = rect.left + rect.width / 2;
-    const centerY = rect.top + rect.height / 2;
-    
-    const touch = e.touches[0];
-    let dx = touch.clientX - centerX;
-    let dy = touch.clientY - centerY;
-    
-    // 限制摇杆最大拖动距离 (半径 35px)
-    const distance = Math.min(Math.sqrt(dx * dx + dy * dy), 35);
-    const angle = Math.atan2(dy, dx);
-    
-    const moveX = Math.cos(angle) * distance;
-    const moveY = Math.sin(angle) * distance;
-    
-    joyStick.style.transform = `translate(${moveX}px, ${moveY}px)`;
-    
-    // 归一化向量，用于计算游戏角色速度
-    joyVector = { x: moveX / 35, y: moveY / 35 }; 
+  window.addEventListener("resize",()=>{
+    camera.aspect=innerWidth/innerHeight;
+    camera.updateProjectionMatrix();
+    renderer.setSize(innerWidth,innerHeight);
+  })
+  initJoystick();
+  bindUi();
+  animate();
 }
 
-// 射击按钮逻辑
-let isFiring = false;
-fireBtn.addEventListener('touchstart', (e) => {
-    e.preventDefault();
-    isFiring = true;
-    fireBtn.style.background = 'rgba(255,0,0,0.9)'; // 按下变亮
-});
-fireBtn.addEventListener('touchend', () => {
-    isFiring = false;
-    fireBtn.style.background = 'rgba(220,38,38,0.82)'; // 松开恢复
-});
-
-// 跳跃按钮逻辑
-jumpBtn.addEventListener('touchstart', (e) => {
-    e.preventDefault();
-    console.log("玩家跳跃！");
-});
-
-
-// ==========================================
-// 游戏主循环 (负责把画面画出来)
-// ==========================================
-function gameLoop() {
-    if (gameState === 'playing') {
-        // 1. 清空画布 (画个简单的沙漠背景)
-        ctx.fillStyle = '#d4b483'; 
-        ctx.fillRect(0, 0, canvas.width, canvas.height);
-
-        // 2. 根据摇杆向量更新玩家位置
-        player.x += joyVector.x * player.speed;
-        player.y += joyVector.y * player.speed;
-
-        // 3. 绘制玩家 (蓝色方块)
-        ctx.fillStyle = player.color;
-        ctx.fillRect(player.x, player.y, 40, 40);
-        
-        // 4. 如果按下了开火键，画一颗子弹 (简单演示)
-        if (isFiring) {
-            ctx.fillStyle = 'yellow';
-            ctx.fillRect(player.x + 15, player.y - 20, 10, 20);
- 
+function animate(){
+  requestAnimationFrame(animate);
+  const dt=Math.min(clock.getDelta(),0.1);
+  if(window.connected&&window.me.alive){
+    const speed=window.me.inTank?7:5.5;
+    const fwd=new THREE.Vector3(-Math.sin(window.me.yaw),0,-Math.cos(window.me.yaw));
+    const right=new THREE.Vector3(Math.cos(window.me.yaw),0,-Math.sin(window.me.yaw));
+    window.me.x+=(fwd.x*window.input.joyY+right.x*window.input.joyX)*speed*dt;
+    window.me.z+=(fwd.z*window.input.joyY+right.z*window.input.joyX)*speed*dt;
+    window.me.x=Math.max(-55,Math.min(55,window.me.x));
+    window.me.z=Math.max(-55,Math.min(55,window.me.z));
+    camera.position.set(window.me.x,window.me.inTank?3.2:1.65,window.me.z);
+    camera.rotation.y=window.me.yaw;camera.rotation.x=window.me.pitch;
+    if(window.me.fireCooldown>0) window.me.fireCooldown-=dt;
+    if(window.reloading){
+      window.reloadTimer-=dt;
+      if(window.reloadTimer<=0){
+        window.reloading=false;
+        window.ammo=window.getWeapon().mag;
+      }
+    }
+    window.updateMyTank();
+  }
+  window.updateBullets(dt);
+  window.updateExplosions(dt);
+  window.checkBulletCollisions();
+  renderer.render(scene,camera);
+}
