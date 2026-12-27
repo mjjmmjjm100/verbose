@@ -1,111 +1,110 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>SandPvP</title>
-    <link rel="stylesheet" href="style.css">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>网页联机3D枪战</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;user-select:none;-webkit-user-select:none}
+html,body{width:100%;height:100%;overflow:hidden;background:#111;font-family:sans-serif;touch-action:none}
+canvas{display:block}
+.screen{position:fixed;inset:0;background:rgba(10,15,20,.95);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;z-index:20;padding:20px}
+.hidden{display:none!important}
+input,button{font-size:16px;padding:11px 14px;border-radius:6px;border:1px solid #555;background:#222;color:#fff;width:240px;text-align:center}
+button{background:#2563eb;border:none;font-weight:bold}
+button:active{background:#1d4ed8}
+.row{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+.row button,.row input{width:auto}
+.class-btn.active{background:#16a34a}
+#hud{position:fixed;inset:0;pointer-events:none;z-index:10;color:#fff;font-size:14px;text-shadow:0 1px 2px #000}
+#topinfo{position:absolute;top:10px;left:10px;background:rgba(0,0,0,.45);padding:6px 10px;border-radius:6px;line-height:1.5;max-width:70%}
+#killlog{position:absolute;top:10px;right:10px;max-width:42%;text-align:right;background:rgba(0,0,0,.35);padding:6px 8px;border-radius:6px;font-size:12px}
+#crosshair{position:absolute;left:50%;top:50%;width:18px;height:18px;transform:translate(-50%,-50%);pointer-events:none}
+#crosshair::before,#crosshair::after{content:'';position:absolute;background:#fff}
+#crosshair::before{left:8px;top:0;width:2px;height:18px}
+#crosshair::after{top:8px;left:0;height:2px;width:18px}
+#joystick{position:absolute;left:22px;bottom:26px;width:126px;height:126px;border-radius:50%;background:rgba(255,255,255,.12);border:2px solid rgba(255,255,255,.35);pointer-events:auto;touch-action:none}
+#stick{position:absolute;left:50%;top:50%;width:52px;height:52px;margin:-26px 0 0 -26px;border-radius:50%;background:rgba(255,255,255,.55);pointer-events:none}
+#actions{position:absolute;right:14px;bottom:22px;display:grid;grid-template-columns:repeat(2,auto);gap:8px;pointer-events:auto;align-items:end;justify-items:end}
+#actions button{width:auto;min-width:78px;padding:11px 10px;border-radius:10px;background:rgba(220,38,38,.88);font-size:14px}
+#reloadBtn{background:rgba(202,138,4,.92)}
+#weaponBtn{background:rgba(126,34,206,.9)}
+#tankBtn{background:rgba(37,99,235,.92)}
+#classBtn{background:rgba(22,163,74,.92)}
+#respawnBox{position:fixed;inset:0;background:rgba(0,0,0,.75);z-index:30;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;color:#fff}
+#statusMsg,#roomTip{color:#fca5a5;min-height:20px;font-size:14px;max-width:280px;text-align:center}
+</style>
 </head>
 <body>
 
-<div id="app">
-    <canvas id="gameCanvas"></canvas>
-
-    <!-- 主菜单 -->
-    <div id="menu">
-        <div id="menuLeft">
-            <div id="logo">SandPvP</div>
-            <div id="userCard">
-                <div id="avatar">👤</div>
-                <div id="userInfo"><b id="uName">访客001</b><span>Lv.3 · 8/20</span></div>
-            </div>
-            <div id="announce">
-                <h4>📢 公告</h4>
-                <div>1. 红蓝队坦克大战<br>2. 单机打人好玩<br>3. 祝游戏愉快！</div>
-            </div>
-        </div>
-        <div id="menuRight">
-            <div id="menuHead"><span>选择模式</span><span>v1.0.4</span></div>
-            <div class="menuLabel">地图选择</div>
-            <div class="row">
-                <button class="mapBtn active">沙漠废墟</button>
-                <button class="mapBtn">红蓝基地</button>
-            </div>
-            <div class="menuLabel">游戏模式</div>
-            <div class="row">
-                <button class="clsBtn active">团队竞技</button>
-                <button class="clsBtn">坦克大战</button>
-            </div>
-            <div class="menuLabel">武器选择</div>
-            <div class="row">
-                <button class="wepBtn active">突击步枪</button>
-                <button class="wepBtn">狙击枪</button>
-                <button class="wepBtn">散弹枪</button>
-            </div>
-            <button class="actionBtn" id="startGameBtn">
-                <div>▶️ 开始游戏<small>进入战场，体验红蓝对抗</small></div>
-            </button>
-            <button class="actionBtn" id="joinRoomBtn">
-                <div>🔗 加入房间<small>输入房间号与好友联机</small></div>
-            </button>
-        </div>
-    </div>
-
-    <!-- 房间等待菜单 -->
-    <div id="roomLobby" class="hidden">
-        <div class="lobbyBox">
-            <div class="lobbyHead"><b>房间大厅</b><button id="lobbyLeaveBtn">离开</button></div>
-            <div class="lobbyCodeBox"><small>房间号</small><b>8848</b></div>
-            <div id="lobbyStatus">等待玩家加入...</div>
-            <div id="lobbyPlayers">
-                <div class="lobbySlot"><span>访客001 (你)</span><span class="tag red">红队</span></div>
-                <div class="lobbySlot empty"><span>空位</span><span class="tag blue">蓝队</span></div>
-            </div>
-            <div class="teamRow">
-                <button class="teamBtn activeRed">红队</button>
-                <button class="teamBtn">蓝队</button>
-            </div>
-            <div class="lobbyBtns">
-                <button id="lobbyWeaponBtn">切换武器</button>
-                <button id="lobbyStartBtn">开始匹配</button>
-            </div>
-        </div>
-    </div>
-
-    <!-- 游戏 HUD -->
-    <div id="hud" class="hidden">
-        <div id="topStats">
-            <div class="statBox">击杀: <span id="killCount">0</span></div>
-            <div class="statBox">死亡: <span id="deathCount">0</span></div>
-        </div>
-        <div id="weaponBox">突击步枪<br><span id="ammoCount">30</span>/90</div>
-        <div id="hpBox">
-            <span>HP</span>
-            <div id="hpBarWrap"><div id="hpBar"></div></div>
-            <span id="hpText">100</span>
-        </div>
-        <div id="crosshair"></div>
-        <div id="scopeMask"></div>
-        <div id="killFeed"></div>
-        <div id="reloadText" class="hidden">换弹中...</div>
-        
-        <!-- 虚拟摇杆 -->
-        <div id="joyWrap"><div id="joyStick"></div></div>
-        
-        <!-- 右侧按钮 -->
-        <div id="rightBtns">
-            <button class="rbtn" id="jumpBtn">跳</button>
-            <button class="rbtn" id="reloadBtn">换弹</button>
-            <button class="rbtn" id="scopeBtn">开镜</button>
-            <button class="rbtn" id="fireBtn">开火</button>
-        </div>
-        
-        <button id="tankBtn">🚗 上坦克</button>
-        <button id="exitBtn">退出</button>
-    </div>
+<div id="loginScreen" class="screen">
+<h2>网页联机3D枪战</h2>
+<input id="usernameInput" placeholder="输入用户名" maxlength="12">
+<input id="passwordInput" type="password" placeholder="输入密码" maxlength="16">
+<button id="loginBtn">登录 / 注册</button>
+<div id="statusMsg"></div>
 </div>
 
-<!-- 引入游戏逻辑 -->
-<script src="game.js"></script>
-</body>
-</html>
+<div id="lobbyScreen" class="screen hidden">
+<h3>选择职业</h3>
+<div class="row" id="classRow">
+<button class="class-btn active" data-cls="infantry">步兵(步枪/狙击)</button>
+<button class="class-btn" data-cls="at">反坦克兵(RPG)</button>
+<button class="class-btn" data-cls="tanker">坦克兵(坦克)</button>
+</div>
+<h3>房间</h3>
+<div class="row"><button id="createRoomBtn">创建房间</button></div>
+<div class="row">
+<input id="roomCodeInput" placeholder="输入5位房间码" maxlength="5">
+<button id="joinRoomBtn">加入房间</button>
+</div>
+<div id="roomTip"></div>
+</div>
+
+<div id="hud" class="hidden">
+<div id="topinfo"></div>
+<div id="killlog"></div>
+<div id="crosshair"></div>
+<div id="joystick"><div id="stick"></div></div>
+<div id="actions">
+<button id="fireBtn">开火</button>
+<button id="reloadBtn">换弹</button>
+<button id="weaponBtn">换武器</button>
+<button id="classBtn">换职业</button>
+<button id="tankBtn" class="hidden">上坦克</button>
+</div>
+</div>
+
+<div id="respawnBox" class="hidden">
+<h2>你已阵亡</h2>
+<div class="row" id="respawnClassRow">
+<button class="class-btn active" data-cls="infantry">步兵</button>
+<button class="class-btn" data-cls="at">反坦克兵</button>
+<button class="class-btn" data-cls="tanker">坦克兵</button>
+</div>
+<button id="respawnBtn">选好职业复活</button>
+</div>
+
+<script>
+const SUPABASE_URL="https://yprfjmjutwcaniqohakv.supabase.co";
+const SUPABASE_KEY="sb_publishable_qkfwvT0-joiS1W00yFuRZA_hJXZzC01";
+
+const EV_STATE=1,EV_SHOOT=2,EV_HIT=3,EV_TANK=4,EV_DESTROY_TANK=5,EV_KILL=6;
+
+function loadScript(list,cb,failCb){
+  let i=0;
+  function next(){
+    if(i>=list.length){ if(failCb) failCb("脚本加载失败"); return; }
+    const url=list[i++];
+    const s=document.createElement('script');
+    s.src=url;
+    s.onload=()=>cb();
+    s.onerror=()=>next();
+    document.head.appendChild(s);
+  }
+  next();
+}
+
+loadScript([
+"https://cdn.jsdelivr.net/npm/three@0.150.1/build/three.min.js",
+"https://unpkg.com/three@0.150.1/build/three.min.j
