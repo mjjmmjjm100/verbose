@@ -57,11 +57,14 @@
     <button id="respawnBtn">选好职业复活</button>
   </div>
 
-  <script src="input.js"></script>
-  <script src="weapons.js"></script>
-  <script src="bullets.js"></script>
-  <script src="tanks.js"></script>
-  <script src="collisions.js"></script>
-  <script src="game.js"></script>
+<!-- 加载顺序不能乱！ -->
+<script src="input.js"></script>
+<script src="weapons.js"></script>
+<script src="bullets.js"></script>
+<script src="tanks.js"></script>
+<script src="collisions.js"></script>
+<script src="ui.js"></script>
+<script src="net.js"></script>
+<script src="game.js"></script>
 </body>
 </html>
